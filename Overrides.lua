@@ -104,6 +104,16 @@ function ImprovedRaidFrames:UpdateRangeChecker()
 	end
 end
 
+--- Set the range fade on a frame's health bar, only when it actually changes
+---@param frame table @The frame to fade
+---@param alpha number @The alpha to set
+local function SetRangeAlpha(frame, alpha)
+	if frame.IRF_rangeAlpha ~= alpha then
+		frame.IRF_rangeAlpha = alpha
+		frame.healthBar:SetAlpha(alpha)
+	end
+end
+
 --- Updates the frame alpha based on if a unit is in range or not.
 --- This replaces the default CompactUnitFrame_UpdateInRange function for our frames.
 ---@param frame table @The frame to update the alpha on
@@ -114,7 +124,7 @@ function ImprovedRaidFrames:UpdateInRange(frame)
 
 	-- Respect Compact Raid Frame's own setting for fading out-of-range units
 	if not frame.optionTable or not frame.optionTable.fadeOutOfRange then
-		frame.healthBar:SetAlpha(1)
+		SetRangeAlpha(frame, 1)
 		return
 	end
 
@@ -141,9 +151,9 @@ function ImprovedRaidFrames:UpdateInRange(frame)
 
 	-- If we weren't able to check the range for some reason, treat them as being in-range as a fallback.
 	if checkedRange and not inRange then
-		frame.healthBar:SetAlpha(self.db.profile.rangeAlpha)
+		SetRangeAlpha(frame, self.db.profile.rangeAlpha)
 	else
-		frame.healthBar:SetAlpha(1)
+		SetRangeAlpha(frame, 1)
 	end
 end
 

@@ -52,6 +52,92 @@ function ImprovedRaidFrames.ShouldContinue(frame, skipVisibilityCheck, allowPets
 	return true
 end
 
+--- Create a timer that calls callback(item) for every item once per interval.
+--- The items are spread evenly over the rendered frames in between (a few items each frame, round-robin), rather than
+--- all handled in one rendered frame every interval, which showed up as a regular spike in frame time.
+---@param name string @The name of the timer frame
+---@param interval number @How often each item is handled, in seconds
+---@param callback function @Called with each item; it may remove that item from the timer
+---@return table @The timer, with :Add(item), :Remove(item) and :Has(item)
+function ImprovedRaidFrames:CreateSpreadTimer(name, interval, callback)
+	local list = {}   -- Array of items, in the order they are handled
+	local index = {}  -- Item -> position in list
+	local cursor = 1  -- Position of the next item to handle
+	local budget = 0  -- Items owed so far (fractional, carried between rendered frames)
+
+	local timerFrame = CreateFrame("Frame", name)
+	timerFrame:Hide()
+	timerFrame:SetScript("OnUpdate", function(self, elapsed)
+		local count = #list
+		if count == 0 then
+			self:Hide()
+			return
+		end
+
+		-- Handle as many items as fall due in this rendered frame, so every item comes round once per interval
+		budget = budget + count * elapsed / interval
+		if budget < 1 then
+			return
+		end
+		local todo = floor(budget)
+		budget = budget - todo
+		if todo > count then
+			-- After a long pause (e.g. a loading screen) one round is enough
+			todo = count
+			budget = 0
+		end
+
+		for _ = 1, todo do
+			if cursor > #list then
+				cursor = 1
+			end
+			local item = list[cursor]
+			if not item then
+				break
+			end
+			callback(item)
+			-- If the callback removed the item, another item now sits in this slot: handle that one next
+			if list[cursor] == item then
+				cursor = cursor + 1
+			end
+		end
+	end)
+
+	local timer = {}
+
+	function timer:Add(item)
+		if index[item] then
+			return
+		end
+		if #list == 0 then
+			budget = 0
+		end
+		list[#list + 1] = item
+		index[item] = #list
+		timerFrame:Show()
+	end
+
+	function timer:Remove(item)
+		local i = index[item]
+		if not i then
+			return
+		end
+		-- Move the last item into the free slot
+		local last = #list
+		local lastItem = list[last]
+		list[i] = lastItem
+		index[lastItem] = i
+		list[last] = nil
+		index[item] = nil
+	end
+
+	function timer:Has(item)
+		return index[item] ~= nil
+	end
+
+	return timer
+end
+
 --- Serialize and compress the profile for copy+paste.
 ---@return string @The serialized and compressed profile
 function ImprovedRaidFrames:SerializeAndCompressProfile()

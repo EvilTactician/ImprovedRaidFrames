@@ -9,27 +9,14 @@ local ImprovedRaidFrames = _G.ImprovedRaidFrames
 -- Import libraries
 local LibSharedMedia = LibStub:GetLibrary("LibSharedMedia-3.0")
 
--- Indicators with a running countdown: [indicatorFrame] = true.
+-- Indicators with a running countdown.
 -- Enhanced Raid Frames started a separate repeating timer for every active indicator (up to 9 per frame); one shared
--- ticker updates them all instead.
-local activeIndicators = {}
+-- timer updates them all instead, a few indicators on each rendered frame so they don't all update at the same moment.
 local TICK_INTERVAL = 0.5
-local tickElapsed = 0
-local tickerFrame = CreateFrame("Frame", "ImprovedRaidFramesIndicatorTicker")
-tickerFrame:Hide()
-tickerFrame:SetScript("OnUpdate", function(self, elapsed)
-	tickElapsed = tickElapsed + elapsed
-	if tickElapsed < TICK_INTERVAL then
-		return
-	end
-	tickElapsed = 0
-	for indicatorFrame in pairs(activeIndicators) do
-		ImprovedRaidFrames:IndicatorTick(indicatorFrame)
-	end
-	if not next(activeIndicators) then
-		self:Hide()
-	end
-end)
+local activeIndicators = ImprovedRaidFrames:CreateSpreadTimer("ImprovedRaidFramesIndicatorTicker", TICK_INTERVAL,
+		function(indicatorFrame)
+			ImprovedRaidFrames:IndicatorTick(indicatorFrame)
+		end)
 
 -------------------------------------------------------------------------
 -------------------------------------------------------------------------
@@ -239,6 +226,8 @@ function ImprovedRaidFrames:ProcessIndicator(indicatorFrame, unit)
 	local i = indicatorFrame.position
 
 	indicatorFrame.thisAura = nil
+	-- The aura may have changed (e.g. refreshed), so the next tick must redraw even if the second is the same
+	indicatorFrame.lastTickSeconds = nil
 
 	-- Stop here if we're only showing the aura on the player and the player is not the unit
 	if self.db.profile["indicator-" .. i].meOnly and unit ~= "player" then
@@ -332,10 +321,14 @@ function ImprovedRaidFrames:IndicatorTick(indicatorFrame)
 	if indicatorFrame.thisAura then
 		local remainingTime = floor(indicatorFrame.thisAura.expirationTime - GetTime())
 		if remainingTime and remainingTime >= 0 then
-			self:UpdateCountdownText(indicatorFrame, remainingTime) -- Set the countdown text
-			self:UpdateOverlayGlow(indicatorFrame, remainingTime) -- Set glow animation based on time remaining
-			self:UpdateCountdownTextColor(indicatorFrame, remainingTime) -- Set indicator text color based on time remaining
-			self:UpdateIndicatorColor(indicatorFrame, remainingTime) -- Set indicator background color based on time remaining
+			-- Everything below only changes with whole seconds, so there is nothing to redraw until the second changes
+			if indicatorFrame.lastTickSeconds ~= remainingTime then
+				indicatorFrame.lastTickSeconds = remainingTime
+				self:UpdateCountdownText(indicatorFrame, remainingTime) -- Set the countdown text
+				self:UpdateOverlayGlow(indicatorFrame, remainingTime) -- Set glow animation based on time remaining
+				self:UpdateCountdownTextColor(indicatorFrame, remainingTime) -- Set indicator text color based on time remaining
+				self:UpdateIndicatorColor(indicatorFrame, remainingTime) -- Set indicator background color based on time remaining
+			end
 		else
 			-- Clear the indicator and stop the timer if remainingTime is less than 0
 			self:ClearIndicator(indicatorFrame)
@@ -354,8 +347,7 @@ function ImprovedRaidFrames:StartUpdateTicker(indicatorFrame)
 		-- (IndicatorTick may already have cleared the indicator if the aura just expired)
 		if indicatorFrame.thisAura then
 			indicatorFrame.updateTicker = true
-			activeIndicators[indicatorFrame] = true
-			tickerFrame:Show()
+			activeIndicators:Add(indicatorFrame)
 		end
 	end
 end
@@ -364,8 +356,9 @@ end
 --- @param indicatorFrame table @The indicator frame to process
 function ImprovedRaidFrames:StopUpdateTicker(indicatorFrame)
 	if indicatorFrame.updateTicker then
-		activeIndicators[indicatorFrame] = nil
+		activeIndicators:Remove(indicatorFrame)
 		indicatorFrame.updateTicker = nil
+		indicatorFrame.lastTickSeconds = nil
 	end
 end
 
