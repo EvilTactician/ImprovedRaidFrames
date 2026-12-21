@@ -272,6 +272,7 @@ Use at your own risk.
 
 -- Startup messages
 L["crfImported"] = "Copied your Compact Raid Frames settings (raid profile \"%s\") into your Improved Raid Frames profile \"%s\"."
+L["crfSharedProfile"] = "Didn't copy your Compact Raid Frames settings, because this character uses the shared Improved Raid Frames profile \"%s\". Type /irf import to copy them into that profile anyway."
 L["crfNothingToImport"] = "This character has no Compact Raid Frames settings to copy."
 L["crfImportNeedsCRF"] = "Copying Compact Raid Frames settings only works while Compact Raid Frames is enabled: enable it, log in, and type /irf import (or just log in: each character's settings are copied on its first login)."
 L["crfNotImportedNotice"] = "This character's Compact Raid Frames settings haven't been copied. To copy them: enable Compact Raid Frames, log in with this character, then disable it again. Type /irf import to copy again later."

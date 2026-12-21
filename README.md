@@ -4,7 +4,7 @@
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.9.1-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
+[![Version](https://img.shields.io/badge/Version-1.9.2-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 </div>
@@ -13,7 +13,7 @@ WoW 3.3.5a addon which replaces and improves upon **Compact Raid Frames**, **Enh
 
 Improved Raid Frames includes the **Compact Raid Frames** backport of the retail raid frames, so it needs no other addons. It adds configurable aura indicators, heal prediction and absorb shields, a right-click menu that no longer causes "action blocked" errors, Ctrl-click focus, and a set of performance improvements that matter most in 25 and 40-player raids.
 
-> **Version 1.9.1 (pre-release of 2.0).** Compact Raid Frames and !!!ClassicAPI are no longer needed. Version 1.0.3, which still uses them, stays available on the [`v1.0.3` branch](https://github.com/EvilTactician/ImprovedRaidFrames/tree/v1.0.3).
+> **Version 1.9.2 (pre-release of 2.0).** Compact Raid Frames and !!!ClassicAPI are no longer needed. Version 1.0.3, which still uses them, stays available on the [`v1.0.3` branch](https://github.com/EvilTactician/ImprovedRaidFrames/tree/v1.0.3).
 
 ## Requirements
 
@@ -106,6 +106,9 @@ These improvements are always on.
 
 - **Unit events go only to the frame that needs them.** Compact Raid Frames registered every unit event (health, power, auras, threat, ...) on every frame, and each frame then checked whether the event was for its own unit: in a 40-player raid with pets, up to 80 handler calls per event. Improved Raid Frames delivers each event only to the frame(s) showing that unit.
 - **No more permanent per-frame OnUpdate.** Compact Raid Frames kept an OnUpdate script running on every frame on every rendered frame (to check range every 0.5 seconds, and because of a bug that never removed the script). One shared timer now does the range checks, a few frames on each rendered frame (each frame is still checked every 0.5 seconds), so they don't all land in the same rendered frame and cause a regular frame time spike. The health bar fade is only changed when the range result changes.
+- **One shared update loop.** Compact Raid Frames switched an OnUpdate script on and off on a frame for every health change. Now one shared loop draws health, power, heal prediction and auras once per rendered frame for the frames that changed, however many events came in. Several aura changes in the same moment are scanned once.
+- **Group changes are grouped.** Joining, leaving, swapping groups and going offline come as a burst of events. The frames are now updated once for the whole burst, and only frames that now show a different player (or whose player went on or offline) get a full update. The rest only refresh their role icon.
+- **Target changes update two frames.** Compact Raid Frames updated every frame when you changed target. Now only the frames of your old and your new target are updated (plus the main tank target frames).
 - **One range check instead of two.** Enhanced Raid Frames ran its range check after Compact Raid Frames' own.
 - **No duplicate aura scanning.** Enhanced Raid Frames scanned every aura change separately from Compact Raid Frames and created new tables for every aura each time. Improved Raid Frames scans right after Compact Raid Frames, reuses its tables, and skips the scan entirely when no indicator watches anything.
 - **Stock icons that are turned off aren't scanned at all.** Enhanced Raid Frames only hid them after Compact Raid Frames had scanned them.

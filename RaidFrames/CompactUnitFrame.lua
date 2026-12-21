@@ -27,7 +27,7 @@ function CompactUnitFrame_OnLoad(self)
     self:RegisterEvent("UNIT_POWER_BAR_SHOW");
     self:RegisterEvent("UNIT_POWER_BAR_HIDE");
     self:RegisterEvent("UNIT_NAME_UPDATE");
-    self:RegisterEvent("PLAYER_TARGET_CHANGED");
+    --PLAYER_TARGET_CHANGED: Improved Raid Frames tells only the frames of the old and the new target (FrameRegistry.lua)
     self:RegisterEvent("PLAYER_REGEN_ENABLED");
     self:RegisterEvent("PLAYER_REGEN_DISABLED");
     IRF_RegisterEvent(self, "PLAYER_ROLES_ASSIGNED");
@@ -64,7 +64,7 @@ function CompactUnitFrame_OnEvent(self, event, ...)
         CompactUnitFrame_UpdateName(self);
         CompactUnitFrame_UpdateHealthBorder(self);
     elseif ( event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_REGEN_DISABLED" ) then
-        CompactUnitFrame_UpdateAuras(self); --We filter differently based on whether the player is in Combat, so we need to update when that changes.
+        CompactUnitFrame_SetAurasDirty(self); --We filter differently based on whether the player is in Combat, so we need to update when that changes.
     elseif ( event == "READY_CHECK" ) then
         CompactUnitFrame_UpdateReadyCheck(self);
     elseif ( event == "READY_CHECK_FINISHED" ) then
@@ -77,14 +77,13 @@ function CompactUnitFrame_OnEvent(self, event, ...)
                 CompactUnitFrame_SetHealthDirty(self);
                 CompactUnitFrame_SetHealPredictionDirty(self);
             elseif ( event == "UNIT_HEALTH" ) then
-                CompactUnitFrame_SetHealthDirty(self);
-                CompactUnitFrame_UpdateStatusText(self);
+                CompactUnitFrame_SetHealthDirty(self); --Also updates the status text
                 CompactUnitFrame_SetHealPredictionDirty(self);
             elseif ( event == "UNIT_MAXMANA" ) then
                 CompactUnitFrame_UpdateMaxPower(self);
-                CompactUnitFrame_UpdatePower(self);
+                CompactUnitFrame_SetPowerDirty(self);
             elseif ( event == "UNIT_RAGE" or event == "UNIT_MANA" or event == "UNIT_RUNIC_POWER" or event == "UNIT_ENERGY" ) then
-                CompactUnitFrame_UpdatePower(self);
+                CompactUnitFrame_SetPowerDirty(self);
             elseif ( event == "UNIT_DISPLAYPOWER" or event == "UNIT_POWER_BAR_SHOW" or event == "UNIT_POWER_BAR_HIDE" ) then
                 CompactUnitFrame_UpdateMaxPower(self);
                 CompactUnitFrame_UpdatePower(self);
@@ -103,7 +102,7 @@ function CompactUnitFrame_OnEvent(self, event, ...)
                 CompactUnitFrame_UpdateHealthColor(self);
                 CompactUnitFrame_UpdatePowerColor(self);
             elseif ( event == "UNIT_AURA" ) then
-                CompactUnitFrame_UpdateAuras(self);
+                CompactUnitFrame_SetAurasDirty(self); --Several aura changes in the same moment are scanned once
             elseif ( event == "UNIT_THREAT_SITUATION_UPDATE" ) then
                 CompactUnitFrame_UpdateAggroHighlight(self);
                 CompactUnitFrame_UpdateHealthBorder(self);
@@ -156,16 +155,51 @@ function CompactUnitFrame_SetHealPredictionDirty(self)
     CompactUnitFrame_CheckNeedsUpdate(self);
 end
 
+function CompactUnitFrame_SetPowerDirty(self)
+    self.powerDirty = true;
+    CompactUnitFrame_CheckNeedsUpdate(self);
+end
+
+--Improved Raid Frames: instead of an OnUpdate script on every frame that has something waiting (switched on and off
+--with every health change), one shared updater runs the waiting frames once per rendered frame. Like an OnUpdate
+--script, it skips frames that aren't visible; they are updated when they show again.
+local updateFrames = {}     --[frame] = true: frames with something waiting
+local updateList = {}       --The frames to run this rendered frame (a copy, so frames can be added while running)
+local updater = CreateFrame("Frame");
+updater:Hide();
+updater:SetScript("OnUpdate", function(self, elapsed)
+    local count = 0;
+    for frame in pairs(updateFrames) do
+        count = count + 1;
+        updateList[count] = frame;
+    end
+    if ( count == 0 ) then
+        self:Hide();
+        return;
+    end
+    for i = 1, count do
+        local frame = updateList[i];
+        updateList[i] = nil;
+        if ( updateFrames[frame] and frame:IsVisible() ) then
+            (frame.OnUpdate or CompactUnitFrame_OnUpdate)(frame, elapsed);
+        end
+    end
+end);
+
 function CompactUnitFrame_CheckNeedsUpdate(self)
     -- Performance optimization to reduce UI update time in large raids:
-    -- Avoid having OnUpdate registered unless absolutely necessary to process some deferred or periodic event.
+    -- Only run the update when there is some deferred or periodic work for this frame.
     -- If the frame specifies a custom OnUpdate, assume they always want it called (for now).
-    local needsUpdate = self.OnUpdate or self.onUpdateFrame ~= nil or self.rangeCheck ~= nil or self.readyCheckDecay ~= nil or self.aurasDirty or self.healthDirty or self.healPredictionDirty;
-    if ( needsUpdate ~= self.needsUpdate ) then
-        local onUpdate = self.OnUpdate or CompactUnitFrame_OnUpdate;
-        self:SetScript("OnUpdate", needsUpdate and onUpdate or nil);
-        self.needsUpdate = needsUpdate;
+    local needsUpdate = self.OnUpdate or self.onUpdateFrame ~= nil or self.rangeCheck ~= nil or self.readyCheckDecay ~= nil or self.aurasDirty or self.healthDirty or self.healPredictionDirty or self.powerDirty;
+    if ( needsUpdate ) then
+        if ( not updateFrames[self] ) then
+            updateFrames[self] = true;
+            updater:Show();
+        end
+    else
+        updateFrames[self] = nil;
     end
+    self.needsUpdate = needsUpdate;
 end
 
 --DEBUG FIXME - We should really try to avoid having OnUpdate on every frame. An event when going in/out of range would be greatly preferred.
@@ -194,7 +228,14 @@ function CompactUnitFrame_OnUpdate(self, elapsed)
         -- This is frequent and expensive, update once per frame at most.
         if self.healthDirty then
             CompactUnitFrame_UpdateHealth(self);
+            CompactUnitFrame_UpdateStatusText(self);
             self.healthDirty = nil;
+        end
+
+        -- Power changes often (energy, mana regeneration): also once per frame at most.
+        if self.powerDirty then
+            CompactUnitFrame_UpdatePower(self);
+            self.powerDirty = nil;
         end
 
         -- This is frequent and expensive, update once per frame at most.
@@ -232,8 +273,9 @@ function CompactUnitFrame_SetUnit(frame, unit)
         frame.aurasDirty = nil;
         frame.healthDirty = nil;
         frame.healPredictionDirty = nil;
-        frame.needsUpdate = nil;
+        frame.powerDirty = nil;
         frame.onUpdateFrame = nil;
+        updateFrames[frame] = nil;
 
         frame:SetAttribute("unit", unit);
         if ( unit ) then
@@ -309,7 +351,7 @@ end
 
 function CompactUnitFrame_UnregisterEvents(frame)
     frame:SetScript("OnEvent", nil);
-    frame:SetScript("OnUpdate", nil);
+    updateFrames[frame] = nil;
 end
 
 function CompactUnitFrame_SetUpClicks(frame)
@@ -339,7 +381,24 @@ function CompactUnitFrame_SetMaxDispelDebuffs(frame, numDispelDebuffs)
     CompactUnitFrame_SetAurasDirty(frame);
 end
 
+--Improved Raid Frames: after a group change, a frame only needs a full update if it now shows a different player, or its
+--player went on or offline. Otherwise only the role icon can have changed (main tank/assist).
+function CompactUnitFrame_RosterChangedFilter(frame)
+    local unit = frame.displayedUnit or frame.unit;
+    if ( not unit ) then
+        return false;
+    end
+    if ( frame.IRF_lastGUID ~= UnitGUID(unit) or frame.IRF_lastConnected ~= (UnitIsConnected(unit) and true or false) ) then
+        return true;
+    end
+    CompactUnitFrame_UpdateRoleIcon(frame);
+    return false;
+end
+
 function CompactUnitFrame_SetUpdateAllEvent(frame, updateAllEvent, updateAllFilter)
+    if ( updateAllEvent == "GROUP_ROSTER_UPDATE" and not updateAllFilter ) then
+        updateAllFilter = CompactUnitFrame_RosterChangedFilter;
+    end
     if ( frame.updateAllEvent ) then
         IRF_UnregisterEvent(frame, frame.updateAllEvent);
     end
@@ -354,6 +413,18 @@ end
 function CompactUnitFrame_UpdateAll(frame)
     -- CompactUnitFrame_UpdateInVehicle(frame);
     CompactUnitFrame_UpdateVisible(frame);
+
+    --Remember who this frame showed, for CompactUnitFrame_RosterChangedFilter
+    local unit = frame.displayedUnit or frame.unit;
+    frame.IRF_lastGUID = unit and UnitGUID(unit);
+    frame.IRF_lastConnected = unit and (UnitIsConnected(unit) and true or false);
+
+    --A full update covers everything that was waiting
+    frame.healthDirty = nil;
+    frame.powerDirty = nil;
+    frame.healPredictionDirty = nil;
+    frame.aurasDirty = nil;
+
     if ( frame.unitExists ) then
         CompactUnitFrame_UpdateMaxHealth(frame);
         CompactUnitFrame_UpdateHealth(frame);

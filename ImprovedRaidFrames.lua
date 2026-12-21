@@ -17,6 +17,8 @@ if not ImprovedRaidFrames_Compat.active then
 		local result, crfProfile, irfProfile = ImprovedRaidFrames_Compat.ImportCompactRaidFrameSettings(force)
 		if result == "imported" then
 			Print(string.format(L["crfImported"], tostring(crfProfile), tostring(irfProfile)))
+		elseif result == "sharedProfile" then
+			Print(string.format(L["crfSharedProfile"], tostring(irfProfile)))
 		elseif force then
 			Print(L["crfNothingToImport"])
 		end

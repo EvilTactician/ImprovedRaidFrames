@@ -351,7 +351,8 @@ end
 -------------------------------------------------------------------------
 -- A few events the raid frames listen to do not exist on 3.3.5. Frames subscribe to them with IRF_RegisterEvent,
 -- and they are delivered to the frame's OnEvent script like any other event:
---   GROUP_ROSTER_UPDATE         from RAID_ROSTER_UPDATE and PARTY_MEMBERS_CHANGED (the latter only outside a raid)
+--   GROUP_ROSTER_UPDATE         from RAID_ROSTER_UPDATE and PARTY_MEMBERS_CHANGED (the latter only outside a raid),
+--                               once per burst of group changes (on the next rendered frame)
 --   PLAYER_ROLES_ASSIGNED       when LibGroupTalents works out a new role for a unit (passed as the first argument)
 --   INCOMING_RESURRECT_CHANGED  when LibResComm sees a resurrection start or end on a group member
 
@@ -391,10 +392,19 @@ local function Deliver(event, ...)
 	end
 end
 
+-- Group changes come in bursts (several RAID_ROSTER_UPDATE events in a row when people join, leave, swap groups or
+-- go offline). GROUP_ROSTER_UPDATE is delivered once, on the next rendered frame, for the whole burst.
+local rosterFrame = CreateFrame("Frame")
+rosterFrame:Hide()
+rosterFrame:SetScript("OnUpdate", function(self)
+	self:Hide()
+	Deliver("GROUP_ROSTER_UPDATE")
+end)
+
 local sourceFrame = CreateFrame("Frame")
 sourceFrame:SetScript("OnEvent", function(self, event)
 	if ( event == "RAID_ROSTER_UPDATE" or (event == "PARTY_MEMBERS_CHANGED" and GetNumRaidMembers() == 0) ) then
-		Deliver("GROUP_ROSTER_UPDATE")
+		rosterFrame:Show()
 	end
 end)
 

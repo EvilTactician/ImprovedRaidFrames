@@ -23,7 +23,7 @@ local POSITION_FIELDS = { "topPoint", "topOffset", "bottomPoint", "bottomOffset"
 
 --- Copy this character's Compact Raid Frames settings into Improved Raid Frames.
 ---@param force boolean @Copy even if this character's settings were copied before
----@return string @"imported", "alreadyImported" or "nothingToImport"
+---@return string @"imported", "alreadyImported", "nothingToImport" or "sharedProfile" (not copied automatically)
 ---@return string|nil @The Compact Raid Frames profile copied
 ---@return string|nil @The Improved Raid Frames profile it was copied into
 function Compat.ImportCompactRaidFrameSettings(force)
@@ -54,9 +54,16 @@ function Compat.ImportCompactRaidFrameSettings(force)
 	end
 	source = source or crf[1]
 
-	-- The profile this character uses in Improved Raid Frames (AceDB-3.0 default: one per character)
+	-- The profile this character uses in Improved Raid Frames (AceDB-3.0 default: one per character, named after it).
+	-- The automatic copy only ever writes into that own profile: a character that already uses another (shared)
+	-- profile is left alone, so it can't overwrite settings other characters use. "/irf import" copies into
+	-- whichever profile the character uses.
 	sv.profileKeys = sv.profileKeys or {}
 	local profileName = sv.profileKeys[charKey] or charKey
+	if profileName ~= charKey and not force then
+		charData.crfImported = true
+		return "sharedProfile", nil, profileName
+	end
 	sv.profileKeys[charKey] = profileName
 	sv.profiles = sv.profiles or {}
 	sv.profiles[profileName] = sv.profiles[profileName] or {}
