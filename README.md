@@ -4,7 +4,7 @@
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.9.3-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
+[![Version](https://img.shields.io/badge/Version-1.9.4-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 </div>
@@ -13,7 +13,7 @@ WoW 3.3.5a addon which replaces and improves upon **Compact Raid Frames**, **Enh
 
 Improved Raid Frames includes the **Compact Raid Frames** backport of the retail raid frames, so it needs no other addons. It adds configurable aura indicators, heal prediction and absorb shields, a right-click menu that no longer causes "action blocked" errors, Ctrl-click focus, and a set of performance improvements that matter most in 25 and 40-player raids.
 
-> **Version 1.9.3 (pre-release of 2.0).** Compact Raid Frames and !!!ClassicAPI are no longer needed. Version 1.0.3, which still uses them, stays available on the [`v1.0.3` branch](https://github.com/EvilTactician/ImprovedRaidFrames/tree/v1.0.3).
+> **Version 1.9.4 (pre-release of 2.0).** Compact Raid Frames and !!!ClassicAPI are no longer needed. Version 1.0.3, which still uses them, stays available on the [`v1.0.3` branch](https://github.com/EvilTactician/ImprovedRaidFrames/tree/v1.0.3).
 
 ## Requirements
 
@@ -109,6 +109,8 @@ These improvements are always on.
 - **One shared update loop.** Compact Raid Frames switched an OnUpdate script on and off on a frame for every health change. Now one shared loop draws health, power, heal prediction and auras once per rendered frame for the frames that changed, however many events came in. Several aura changes in the same moment are scanned once.
 - **Group changes are grouped.** Joining, leaving, swapping groups and going offline come as a burst of events. The frames are now updated once for the whole burst, and only frames that now show a different player (or whose player went on or offline) get a full update. The rest only refresh their role icon.
 - **Target changes update two frames.** Compact Raid Frames updated every frame when you changed target. Now only the frames of your old and your new target are updated (plus the main tank target frames).
+- **Lighter main tank target frames.** The frames showing the main tanks' and assists' targets did a full update every 0.5 seconds. Now they only refresh health, status text and the selection highlight, unless the tank switched to someone else.
+- **The manager panel only counts while it is open.** It recounted the whole raid on every flag change (which happens all the time in a raid), and redid everything after each fight. The counts are now worked out at most once per rendered frame while the panel is open, and once when it opens.
 - **One range check instead of two.** Enhanced Raid Frames ran its range check after Compact Raid Frames' own.
 - **Each aura is read once.** Compact Raid Frames read every aura three or four times per update (to find it, to decide whether to show it, to draw it, and the debuffs again for the dispel icons), and Enhanced Raid Frames then scanned everything again for its indicators, creating new tables each time. Now the buffs, the debuffs and the debuffs you can dispel are each read once per change, into reused tables, and the stock icons and the indicators all draw from them. A list nothing needs (icons turned off, no indicator watching anything) isn't read at all.
 - **Entering or leaving combat doesn't rescan auras.** Only which buffs the stock icons show depends on combat, so the icons are re-sorted from the lists that were already read.
@@ -119,7 +121,7 @@ These improvements are always on.
 
 Type **`/irf`**, or open **Interface → AddOns → Improved Raid Frames**. Sections: General, Frames, Indicator Options, Target Marker Options, Heal Prediction, Profiles, and Profile Import/Export.
 
-**Frames** holds the raid frames' own settings, which were on Compact Raid Frames' Raid Profiles screen: keep groups together, horizontal groups, sort order, pets, main tank and assist, frame size, class colours, power bars, border, aggro highlight, health text and which debuffs show. They belong to the active Improved Raid Frames profile, so they switch with it (and with dual spec). The options button on the raid manager panel opens this section too.
+**Frames** holds the raid frames' own settings, which were on Compact Raid Frames' Raid Profiles screen: keep groups together, horizontal groups, sort order, pets, main tank and assist (and whether that section sits to the left of the raid frames or in a row above them), frame size, class colours, power bars, border, aggro highlight, health text and which debuffs show. They belong to the active Improved Raid Frames profile, so they switch with it (and with dual spec). The options button on the raid manager panel opens this section too.
 
 ## Credits
 

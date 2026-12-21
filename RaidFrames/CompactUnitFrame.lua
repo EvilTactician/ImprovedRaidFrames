@@ -214,7 +214,17 @@ function CompactUnitFrame_OnUpdate(self, elapsed)
         --PLEEEEEASE FIX ME. This makes me very very sad. (Unfortunately, there isn't a great way to deal with the lack of "raid1targettarget" events though)
         if self.displayedUnit then
             if self.onUpdateFrame > .5 or self.onUpdateFrame == 0 then
-                CompactUnitFrame_UpdateAll(self)
+                --Improved Raid Frames: a full update only when the frame shows someone else now. Otherwise only what
+                --changes while the same unit stays targeted (health, health colour, status text, selection highlight).
+                if ( self.onUpdateFrame == 0 or self.IRF_lastGUID ~= UnitGUID(self.displayedUnit) ) then
+                    CompactUnitFrame_UpdateAll(self)
+                elseif ( self.unitExists ) then
+                    CompactUnitFrame_UpdateMaxHealth(self);
+                    CompactUnitFrame_UpdateHealth(self);
+                    CompactUnitFrame_UpdateHealthColor(self);
+                    CompactUnitFrame_UpdateStatusText(self);
+                    CompactUnitFrame_UpdateSelectionHighlight(self);
+                end
                 self.onUpdateFrame = 0;
             end
             self.onUpdateFrame = self.onUpdateFrame + elapsed;

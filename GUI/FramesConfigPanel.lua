@@ -102,6 +102,19 @@ function ImprovedRaidFrames:CreateFramesOptions()
 				width = THIRD_WIDTH * 1.5,
 				order = 15,
 			},
+			mainTankAndAssistPosition = {
+				type = "select",
+				name = L["Main Tank and Assist position"],
+				desc = L["mainTankAndAssistPosition_desc"],
+				values = {
+					left = L["Left of the raid frames"],
+					above = L["Above the raid frames"],
+				},
+				sorting = { "left", "above" },
+				hidden = function() return not ImprovedRaidFrames.db.profile.raidFrames.displayMainTankAndAssist end,
+				width = THIRD_WIDTH,
+				order = 16,
+			},
 			-------------------------------------------------
 			sizeHeader = {
 				type = "header",

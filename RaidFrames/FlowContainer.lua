@@ -82,11 +82,22 @@ function FlowContainer_RemoveAllObjects(container)
 end
 
 function FlowContainer_GetUsedBounds(container)	--Return x, y
+    --Improved Raid Frames: include the space kept free at the top (FlowContainer_SetTopInset)
+    local inset = container.flowTopInset or 0;
+    local insetWidth = container.flowTopInsetWidth or 0;
     if ( container.flowOrientation == "horizontal" ) then
-        return container.flowMaxSecondaryUsed, container.flowMaxPrimaryUsed;
+        return max(container.flowMaxSecondaryUsed, insetWidth), container.flowMaxPrimaryUsed + inset;
     else
-        return container.flowMaxPrimaryUsed, container.flowMaxSecondaryUsed;
+        return max(container.flowMaxPrimaryUsed, insetWidth), container.flowMaxSecondaryUsed + inset;
     end
+end
+
+--Improved Raid Frames: keep space free at the top of the container (for the main tank/assist row when it is shown
+--above the raid frames). width is how wide that space is used, for FlowContainer_GetUsedBounds.
+function FlowContainer_SetTopInset(container, inset, width)
+    container.flowTopInset = inset;
+    container.flowTopInsetWidth = width;
+    FlowContainer_DoLayout(container);
 end
 
 function FlowContainer_SetStartingOffset(container, xOffset, yOffset)
@@ -119,6 +130,12 @@ function FlowContainer_DoLayout(container)
         secondarySpacing = container.flowHorizontalSpacing or 0;
     end
 
+    local topInset = container.flowTopInset or 0;
+    local availablePrimary = container["Get"..primaryDirection](container);
+    if ( primaryDirection == "Height" ) then
+        availablePrimary = availablePrimary - topInset;
+    end
+
     --To make things easier to understand, I'll comment this as if it was horizontal. To see the vertical comments, just turn your head 90 degrees.
     local currentSecondaryLine, currentPrimaryLine = 1, 1;
     local currentSecondaryOffset, currentPrimaryOffset = container.startingSecondaryOffset or 0, container.startingPrimaryOffset or 0;
@@ -134,7 +151,7 @@ function FlowContainer_DoLayout(container)
         if ( object == "linebreak" or	--Force a new line
             type(object) == "table" and	--Make sure this is an actual object before checking further.
                 ((container.flowMaxPerLine and currentPrimaryLine > container.flowMaxPerLine) or	--We went past the max number of columns
-                    currentSecondaryOffset + object["Get"..primaryDirection](object) > container["Get"..primaryDirection](container)) ) then	--We went past the max pixel width.
+                    currentSecondaryOffset + object["Get"..primaryDirection](object) > availablePrimary) ) then	--We went past the max pixel width.
 
                 if ( not (atomicAddStart and atomicAtBeginning) ) then	--If we're in an atomic add and we started at the beginning of the line, wrapping won't help us
                     currentSecondaryOffset = 0;	--Move back all the way to the left
@@ -160,9 +177,9 @@ function FlowContainer_DoLayout(container)
                 --Add it.
                 object:ClearAllPoints();
                 if ( container.flowOrientation == "horizontal" ) then
-                    object:SetPoint("TOPLEFT", container, "TOPLEFT", currentSecondaryOffset, -currentPrimaryOffset);
+                    object:SetPoint("TOPLEFT", container, "TOPLEFT", currentSecondaryOffset, -currentPrimaryOffset - topInset);
                 else
-                    object:SetPoint("TOPLEFT", container, "TOPLEFT", currentPrimaryOffset, -currentSecondaryOffset);
+                    object:SetPoint("TOPLEFT", container, "TOPLEFT", currentPrimaryOffset, -currentSecondaryOffset - topInset);
                 end
 
                 currentSecondaryOffset = currentSecondaryOffset + object["Get"..primaryDirection](object) + primarySpacing;

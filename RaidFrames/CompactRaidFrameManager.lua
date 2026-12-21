@@ -81,6 +81,11 @@ function CompactRaidFrameManager_OnEvent(self, event, ...)
         end
     elseif ( event == "RAID_TARGET_UPDATE" or event == "PLAYER_TARGET_CHANGED" ) then
         CompactRaidFrameManager_UpdateRaidIcons();
+    elseif ( event == "UNIT_FLAGS" or event == "PLAYER_FLAGS_CHANGED" or event == "PLAYER_ROLES_ASSIGNED" ) then
+        --Improved Raid Frames: counting isn't blocked in combat, so it no longer waits for (and then redoes everything
+        --after) combat. UNIT_FLAGS fires very often in a raid; the counting runs at most once per rendered frame, and
+        --only while the panel is open.
+        CompactRaidFrameManager_UpdateDisplayCounts(self);
     else
         if ( InCombatLockdown() ) then
             PLAYER_REGEN_ENABLED_AWAIT = true;
@@ -92,8 +97,6 @@ function CompactRaidFrameManager_OnEvent(self, event, ...)
             CompactRaidFrameManager_UpdateDisplayCounts(self);
             CompactRaidFrameManager_UpdateLabel(self);
             CompactRaidFrameManager_UpdateContainerLockVisibility(self);
-        elseif ( event == "UNIT_FLAGS" or event == "PLAYER_FLAGS_CHANGED" or event == "PLAYER_ROLES_ASSIGNED" ) then
-            CompactRaidFrameManager_UpdateDisplayCounts(self);
         elseif ( event == "PLAYER_ENTERING_WORLD" ) then
             CompactRaidFrameManager_UpdateShown(self);
             CompactRaidFrameManager_UpdateDisplayCounts(self);
@@ -161,6 +164,9 @@ function CompactRaidFrameManager_Expand(self)
     self:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -7, -140);
     self.displayFrame:Show();
     self.toggleButton:GetNormalTexture():SetTexCoord(0.5, 1, 0, 1);
+    if ( self.countsDirty ) then
+        CompactRaidFrameManager_DoUpdateDisplayCounts(self);
+    end
 end
 
 function CompactRaidFrameManager_Collapse(self)
@@ -250,7 +256,27 @@ function CompactRaidFrameManager_UpdateOptionsFlowContainer(self)
     end
 end
 
+--Improved Raid Frames: the member counts and filter buttons are only shown while the panel is open, so they are only
+--worked out then: at most once per rendered frame while it is open, and once when it opens if anything changed.
+local countsFrame = CreateFrame("Frame");
+countsFrame:Hide();
+countsFrame:SetScript("OnUpdate", function(self)
+    self:Hide();
+    local manager = CompactRaidFrameManager;
+    if ( manager and not manager.collapsed and manager.countsDirty ) then
+        CompactRaidFrameManager_DoUpdateDisplayCounts(manager);
+    end
+end);
+
 function CompactRaidFrameManager_UpdateDisplayCounts(self)
+    self.countsDirty = true;
+    if ( not self.collapsed ) then
+        countsFrame:Show();
+    end
+end
+
+function CompactRaidFrameManager_DoUpdateDisplayCounts(self)
+    self.countsDirty = nil;
     CRF_CountStuff();
     CompactRaidFrameManager_UpdateHeaderInfo(self);
     CompactRaidFrameManager_UpdateFilterInfo(self)

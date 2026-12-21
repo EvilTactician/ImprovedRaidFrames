@@ -20,6 +20,7 @@ local ALL_OPTIONS = {
 	"shown", "locked",
 	"keepGroupsTogether", "horizontalGroups", "sortBy",
 	"displayPowerBar", "displayAggroHighlight", "useClassColors", "displayPets", "displayMainTankAndAssist",
+	"mainTankAndAssistPosition",
 	"displayBorder", "displayNonBossDebuffs", "displayOnlyDispellableDebuffs", "healthText",
 	"frameWidth", "frameHeight",
 }
@@ -164,6 +165,11 @@ CUFProfileActionTable = {
 	sortBy = GenerateRaidManagerSetting("SortMode"),
 	displayPets = GenerateRaidManagerSetting("DisplayPets"),
 	displayMainTankAndAssist = GenerateRaidManagerSetting("DisplayMainTankAndAssist"),
+	mainTankAndAssistPosition = function(value)
+		if ( CompactRaidFrameContainer ) then
+			CompactRaidFrameContainer_SetFlaggedPosition(CompactRaidFrameContainer, value)
+		end
+	end,
 	displayPowerBar = GenerateSetUpOptionSetter("displayPowerBar", "normal"),
 	displayAggroHighlight = GenerateOptionSetter("displayAggroHighlight", "all"),
 	displayNonBossDebuffs = GenerateOptionSetter("displayNonBossDebuffs", "normal"),

@@ -80,6 +80,7 @@ function ImprovedRaidFrames:CreateDefaults()
 			sortBy = "group",
 			displayPets = false,
 			displayMainTankAndAssist = true,
+			mainTankAndAssistPosition = "left",
 
 			-- Size
 			frameWidth = 72,

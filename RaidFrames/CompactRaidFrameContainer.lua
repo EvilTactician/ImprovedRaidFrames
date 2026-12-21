@@ -101,6 +101,9 @@ function CompactRaidFrameContainer_OnEvent(self, event, ...)
 end
 
 function CompactRaidFrameContainer_OnSizeChanged(self)
+    if ( self.flaggedRow and self.flaggedRow.active ) then
+        CompactRaidFrameContainer_LayoutFlaggedRow(self);
+    end
     FlowContainer_DoLayout(self);
     CompactRaidFrameContainer_UpdateBorder(self);
 end
@@ -140,6 +143,46 @@ function CompactRaidFrameContainer_SetDisplayMainTankAndAssist(self, displayFlag
     if ( self.displayFlaggedMembers ~= displayFlaggedMembers ) then
         self.displayFlaggedMembers = displayFlaggedMembers;
         CompactRaidFrameContainer_TryUpdate(self);
+    end
+end
+
+--Improved Raid Frames: show the main tank/assist section to the "left" of the raid frames (as Compact Raid Frames did) or
+--in a row "above" them.
+function CompactRaidFrameContainer_SetFlaggedPosition(self, position)
+    position = (position == "above") and "above" or "left";
+    if ( self.flaggedPosition ~= position ) then
+        self.flaggedPosition = position;
+        CompactRaidFrameContainer_TryUpdate(self);
+    end
+end
+
+--The row the main tank/assist section is laid out in when it is shown above the raid frames
+local FLAGGED_ROW_GAP = 8;     --Space between the row and the raid frames, and between one tank's frames and the next
+local function GetFlaggedRow(self)
+    local row = self.flaggedRow;
+    if ( not row ) then
+        row = CreateFrame("Frame", nil, self);
+        row:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0);
+        row:SetHeight(1);
+        FlowContainer_Initialize(row);
+        FlowContainer_SetOrientation(row, "horizontal");
+        self.flaggedRow = row;
+    end
+    return row;
+end
+
+--Lay out the main tank/assist row and keep its space free at the top of the raid frames
+function CompactRaidFrameContainer_LayoutFlaggedRow(self)
+    local row = self.flaggedRow;
+    row:SetWidth(max(self:GetWidth(), 1));
+    FlowContainer_DoLayout(row);
+    local usedX, usedY = FlowContainer_GetUsedBounds(row);
+    if ( usedY > 0 ) then
+        self.flowTopInset = usedY + FLAGGED_ROW_GAP;
+        self.flowTopInsetWidth = usedX;
+    else
+        self.flowTopInset = nil;
+        self.flowTopInsetWidth = nil;
     end
 end
 
@@ -195,13 +238,34 @@ function CompactRaidFrameContainer_LayoutFrames(self)
         end
     end
     FlowContainer_RemoveAllObjects(self);
+    local row = self.flaggedRow;
+    if ( row ) then
+        for i=1, #row.flowFrames do
+            if ( type(row.flowFrames[i]) == "table" and row.flowFrames[i].unusedFunc ) then
+                row.flowFrames[i]:unusedFunc();
+            end
+        end
+        FlowContainer_RemoveAllObjects(row);
+        row.active = nil;
+    end
+    self.flowTopInset = nil;
+    self.flowTopInsetWidth = nil;
 
     FlowContainer_PauseUpdates(self);   --We don't want to update it every time we add an item.
 
 
     if ( self.displayFlaggedMembers ) then
-        CompactRaidFrameContainer_AddFlaggedUnits(self);
-        FlowContainer_AddLineBreak(self);
+        if ( self.flaggedPosition == "above" ) then
+            row = GetFlaggedRow(self);
+            row.active = true;
+            FlowContainer_PauseUpdates(row);
+            CompactRaidFrameContainer_AddFlaggedUnits(self, row);
+            row.flowPauseUpdates = false;
+            CompactRaidFrameContainer_LayoutFlaggedRow(self);
+        else
+            CompactRaidFrameContainer_AddFlaggedUnits(self);
+            FlowContainer_AddLineBreak(self);
+        end
     end
 
     if ( self.groupMode == "discrete" ) then
@@ -315,43 +379,48 @@ function CompactRaidFrameContainer_AddPets(self)
 end
 
 local flaggedRoles = { "MAINTANK", "MAINASSIST" };
-function CompactRaidFrameContainer_AddFlaggedUnits(self)
+function CompactRaidFrameContainer_AddFlaggedUnits(self, flow)
     if ( not IsInRaid() ) then
         return;
     end
+    flow = flow or self;    --Improved Raid Frames: the flow the frames go into (the container, or the row above it)
     for roleIndex = 1, #flaggedRoles do
         local desiredRole = flaggedRoles[roleIndex]
         for i=1, MAX_RAID_MEMBERS do
             local unit = "raid"..i;
             local name, rank, subgroup, level, class, fileName, zone, online, isDead, role, isML = GetRaidRosterInfo(i);
             if ( role == desiredRole ) then
-                FlowContainer_BeginAtomicAdd(self); --We want each unit to be right next to its target and target of target.
+                if ( flow ~= self and #flow.flowFrames > 0 ) then
+                    FlowContainer_AddSpacer(flow, FLAGGED_ROW_GAP);    --In the row above the raid frames: some space between tanks
+                end
 
-                CompactRaidFrameContainer_AddUnitFrame(self, unit, "flagged");
+                FlowContainer_BeginAtomicAdd(flow); --We want each unit to be right next to its target and target of target.
+
+                CompactRaidFrameContainer_AddUnitFrame(self, unit, "flagged", flow);
 
                 --If we want to display the tank/assist target...
-                local targetFrame = CompactRaidFrameContainer_AddUnitFrame(self, unit.."target", "target");
+                local targetFrame = CompactRaidFrameContainer_AddUnitFrame(self, unit.."target", "target", flow);
                 CompactUnitFrame_SetUpdateAllOnUpdate(targetFrame, true);
 
                 --Target of target?
-                local targetOfTargetFrame = CompactRaidFrameContainer_AddUnitFrame(self, unit.."targettarget", "target");
+                local targetOfTargetFrame = CompactRaidFrameContainer_AddUnitFrame(self, unit.."targettarget", "target", flow);
                 CompactUnitFrame_SetUpdateAllOnUpdate(targetOfTargetFrame, true);
 
                 --Add some space before the next one.
                 --FlowContainer_AddSpacer(self, 36);
 
-                FlowContainer_EndAtomicAdd(self);
+                FlowContainer_EndAtomicAdd(flow);
             end
         end
     end
 end
 
 --Utility Functions
-function CompactRaidFrameContainer_AddUnitFrame(self, unit, frameType)
+function CompactRaidFrameContainer_AddUnitFrame(self, unit, frameType, flow)
     local frame = CompactRaidFrameContainer_GetUnitFrame(self, unit, frameType);
 
     CompactUnitFrame_SetUnit(frame, unit);
-    FlowContainer_AddObject(self, frame);
+    FlowContainer_AddObject(flow or self, frame);
 
     return frame;
 end
