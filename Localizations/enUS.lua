@@ -271,6 +271,10 @@ Use at your own risk.
 ----------------------------------------------------
 
 -- Startup messages
+L["crfImported"] = "Copied your Compact Raid Frames settings (raid profile \"%s\") into your Improved Raid Frames profile \"%s\"."
+L["crfNothingToImport"] = "This character has no Compact Raid Frames settings to copy."
+L["crfImportNeedsCRF"] = "Copying Compact Raid Frames settings only works while Compact Raid Frames is enabled: enable it, log in, and type /irf import (or just log in: each character's settings are copied on its first login)."
+L["crfNotImportedNotice"] = "This character's Compact Raid Frames settings haven't been copied. To copy them: enable Compact Raid Frames, log in with this character, then disable it again. Type /irf import to copy again later."
 L["crfLoadedNotice"] = "Improved Raid Frames now includes the raid frames, so it stays off while Compact Raid Frames is enabled. Disable Compact Raid Frames (and !!!ClassicAPI, unless another addon needs it) and reload."
 L["missingFeatures"] = "These features could not be enabled:"
 L["erfLoadedNotice"] = "Enhanced Raid Frames is still enabled, so its features (indicators, stock icon options, range fade, scale, background, target markers) are left to it. Copy its settings with the button on the Improved Raid Frames options page, then disable Enhanced Raid Frames."

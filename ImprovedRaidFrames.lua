@@ -6,13 +6,34 @@
 
 -- While the original Compact Raid Frames is enabled, Improved Raid Frames (which includes its raid frames) stays
 -- inactive for the session and asks to disable it (see Compat\Compat.lua)
+-- In that session it copies the character's Compact Raid Frames settings, once (Compat\CRFImport.lua).
 if not ImprovedRaidFrames_Compat.active then
+	local function Print(text)
+		DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99Improved Raid Frames|r: " .. text)
+	end
+
+	local function Import(force)
+		local L = LibStub("AceLocale-3.0"):GetLocale("ImprovedRaidFrames")
+		local result, crfProfile, irfProfile = ImprovedRaidFrames_Compat.ImportCompactRaidFrameSettings(force)
+		if result == "imported" then
+			Print(string.format(L["crfImported"], tostring(crfProfile), tostring(irfProfile)))
+		elseif force then
+			Print(L["crfNothingToImport"])
+		end
+		Print(L["crfLoadedNotice"])
+	end
+
 	local noticeFrame = CreateFrame("Frame")
 	noticeFrame:RegisterEvent("PLAYER_LOGIN")
 	noticeFrame:SetScript("OnEvent", function()
-		local L = LibStub("AceLocale-3.0"):GetLocale("ImprovedRaidFrames")
-		DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99Improved Raid Frames|r: " .. L["crfLoadedNotice"])
+		Import(false)
 	end)
+
+	-- "/irf import" copies the settings again (e.g. after changing them in Compact Raid Frames)
+	SLASH_IMPROVEDRAIDFRAMES1 = "/irf"
+	SlashCmdList["IMPROVEDRAIDFRAMES"] = function(input)
+		Import(strtrim(input or ""):lower() == "import")
+	end
 	return
 end
 
@@ -114,9 +135,13 @@ function ImprovedRaidFrames:OnEnable()
 			-- Offer to copy the settings from Enhanced Raid Frames, once
 			self:OfferEnhancedRaidFramesImport()
 
-			-- Register our slash command to open the config panel
-			self:RegisterChatCommand("irf", function()
-				InterfaceOptionsFrame_OpenToCategory("Improved Raid Frames")
+			-- Register our slash command to open the config panel ("/irf import" needs Compact Raid Frames enabled)
+			self:RegisterChatCommand("irf", function(input)
+				if strtrim(input or ""):lower() == "import" then
+					self:Print(L["crfImportNeedsCRF"])
+				else
+					InterfaceOptionsFrame_OpenToCategory("Improved Raid Frames")
+				end
 			end)
 		end
 	end
@@ -226,6 +251,14 @@ function ImprovedRaidFrames:CheckDependencies()
 	-- Features we had to switch off because something we rely on is missing
 	if self.missingFeatures and #self.missingFeatures > 0 then
 		self:Print(L["missingFeatures"] .. " " .. table.concat(self.missingFeatures, ", "))
+	end
+
+	-- Compact Raid Frames is installed but this character's settings were never copied from it
+	-- (said once per character)
+	if GetAddOnInfo("CompactRaidFrame") and not ImprovedRaidFrames_Compat.WasCompactRaidFrameSettingsImported()
+			and not self.db.char.crfNotImportedNoticeShown then
+		self.db.char.crfNotImportedNoticeShown = true
+		self:Print(L["crfNotImportedNotice"])
 	end
 
 	-- Addons we replace

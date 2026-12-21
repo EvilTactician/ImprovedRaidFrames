@@ -4,7 +4,7 @@
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.9.0-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
+[![Version](https://img.shields.io/badge/Version-1.9.1-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 </div>
@@ -13,7 +13,7 @@ WoW 3.3.5a addon which replaces and improves upon **Compact Raid Frames**, **Enh
 
 Improved Raid Frames includes the **Compact Raid Frames** backport of the retail raid frames, so it needs no other addons. It adds configurable aura indicators, heal prediction and absorb shields, a right-click menu that no longer causes "action blocked" errors, Ctrl-click focus, and a set of performance improvements that matter most in 25 and 40-player raids.
 
-> **Version 1.9.0 (pre-release of 2.0).** Compact Raid Frames and !!!ClassicAPI are no longer needed. Version 1.0.3, which still uses them, stays available on the [`v1.0.3` branch](https://github.com/EvilTactician/ImprovedRaidFrames/tree/v1.0.3).
+> **Version 1.9.1 (pre-release of 2.0).** Compact Raid Frames and !!!ClassicAPI are no longer needed. Version 1.0.3, which still uses them, stays available on the [`v1.0.3` branch](https://github.com/EvilTactician/ImprovedRaidFrames/tree/v1.0.3).
 
 ## Requirements
 
@@ -25,7 +25,10 @@ Improved Raid Frames includes the **Compact Raid Frames** backport of the retail
 1. Download the repository (green **Code** button → **Download ZIP**).
 2. Extract it into `World of Warcraft\Interface\AddOns\`.
 3. Rename the folder to exactly **`ImprovedRaidFrames`** (GitHub adds `-main` to the name). The folder name must match `ImprovedRaidFrames.toc`.
-4. Disable **Compact Raid Frames**: Improved Raid Frames includes its raid frames and stays off while it is enabled. **!!!ClassicAPI** is no longer needed either; disable it too unless another addon needs it.
+4. Log in **with Compact Raid Frames still enabled**. Improved Raid Frames stays off in that session and copies the character's Compact Raid Frames settings (layout, sort order, size, what the frames show, and where you moved them) into its own profile. Do this once on every character whose raid frame setup you want to keep.
+5. Disable **Compact Raid Frames** and reload. **!!!ClassicAPI** is no longer needed either; disable it too unless another addon needs it.
+
+To copy a character's Compact Raid Frames settings again later, enable Compact Raid Frames, log in with that character and type **`/irf import`**.
 
 ### Moving over from Enhanced Raid Frames and Heal Extension
 
