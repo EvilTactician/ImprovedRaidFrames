@@ -9,7 +9,8 @@
 -- that unit, through one shared event frame.
 --
 -- Compact Raid Frame also keeps an OnUpdate script running on every visible frame just to check range every 0.5
--- seconds. We replace that with one shared timer that checks all frames.
+-- seconds. We replace that with one shared timer, which checks a few frames on every rendered frame so each frame is
+-- still checked every 0.5 seconds without all the checks landing in the same rendered frame.
 
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
@@ -34,8 +35,8 @@ local guidMap = {}
 local guidMapPool = {}
 local guidMapDirty = true
 
--- Frames that need a range check: [frame] = true
-local rangeFrames = {}
+-- Frames that need a range check (created below, once the range timer function exists)
+local rangeFrames
 
 -- Callbacks run once for every new frame: function(frame)
 local frameCreatedCallbacks = {}
@@ -249,27 +250,19 @@ end
 ---------------------------- Shared range timer -------------------------
 -------------------------------------------------------------------------
 
-local rangeTimer = CreateFrame("Frame", "ImprovedRaidFramesRangeTimer")
-local rangeElapsed = 0
-rangeTimer:SetScript("OnUpdate", function(_, elapsed)
-	rangeElapsed = rangeElapsed + elapsed
-	if rangeElapsed < RANGE_CHECK_INTERVAL then
-		return
-	end
-	rangeElapsed = 0
-
+--- Check the range of one frame (called by the shared range timer)
+local function CheckFrameRange(frame)
 	-- Keep the GUID map fresh between group changes as well (cheap when nothing changed)
 	if guidMapDirty then
 		RebuildGUIDMap()
 	end
-
-	for frame in pairs(rangeFrames) do
-		-- Hidden frames would not have run their OnUpdate either
-		if frame:IsVisible() then
-			CompactUnitFrame_UpdateInRange(frame)
-		end
+	-- Hidden frames would not have run their OnUpdate either
+	if frame:IsVisible() then
+		CompactUnitFrame_UpdateInRange(frame)
 	end
-end)
+end
+
+rangeFrames = ImprovedRaidFrames:CreateSpreadTimer("ImprovedRaidFramesRangeTimer", RANGE_CHECK_INTERVAL, CheckFrameRange)
 
 -------------------------------------------------------------------------
 ----------------------------- Frame registry ----------------------------
@@ -350,10 +343,10 @@ local function OnUpdateVisible(frame)
 	end
 	if frame.rangeCheck then
 		frame.rangeCheck = nil
-		rangeFrames[frame] = true
+		rangeFrames:Add(frame)
 	else
 		-- Compact Raid Frame decided this frame needs no range check (no unit, or it is the player)
-		rangeFrames[frame] = nil
+		rangeFrames:Remove(frame)
 	end
 	-- Let Compact Raid Frame drop the OnUpdate script now the range check no longer needs it.
 	-- Compact Raid Frame's SetUnit resets frame.needsUpdate without removing the script, after which its own check
