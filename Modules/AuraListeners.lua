@@ -9,17 +9,18 @@ if not ImprovedRaidFrames_Compat.active then return end
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames
 
-local UnitAura = ImprovedRaidFrames_Compat.API.C_UnitAura
-local allAuraFilters = { "HELPFUL", "HARMFUL" }
+local GetAuraList = CompactUnitFrame_GetAuraList
+local auraLists = { "buffs", "debuffs" }
 
 -------------------------------------------------------------------------
 -------------------------------------------------------------------------
 
 -- Enhanced Raid Frames created its own UNIT_AURA listener frame for every raid frame and scanned each unit separately
--- from Compact Raid Frame. We scan right after Compact Raid Frame updates a frame's auras instead, which happens on
--- every UNIT_AURA for that unit (delivered by our shared event frame), on every full frame update (for example when the
--- group changes) and when entering or leaving combat. That covers everything the listener frames and the throttled
--- roster update in Enhanced Raid Frames did.
+-- from Compact Raid Frame. We update right after the raid frames update a frame's auras instead, which happens once per
+-- rendered frame after a UNIT_AURA for that unit (delivered by our shared event frame) and on every full frame update
+-- (for example when the group changes). That covers everything the listener frames and the throttled roster update in
+-- Enhanced Raid Frames did. The auras aren't read again: we use the same aura lists the stock icons are drawn from
+-- (RaidFrames\CompactUnitFrame.lua), so each aura is read once per change for everything.
 if CompactUnitFrame_UpdateAuras then
 	hooksecurefunc("CompactUnitFrame_UpdateAuras", function(frame)
 		if ImprovedRaidFrames.db and ImprovedRaidFrames.frames[frame] and not frame.onUpdateFrame then
@@ -78,8 +79,6 @@ function ImprovedRaidFrames:UpdateUnitAuras_Classic(parentFrame, forceRefresh)
 		return
 	end
 
-	local unit = parentFrame.unit
-
 	-- Keep a record of how many auras we had previously
 	local numPreviousAuras = 0
 	if parentFrame.IRF_unitAuras then
@@ -102,19 +101,12 @@ function ImprovedRaidFrames:UpdateUnitAuras_Classic(parentFrame, forceRefresh)
 		local pool = parentFrame.IRF_auraPool
 		local poolIndex = 1
 
-		-- Iterate through all buffs and debuffs on the unit
-		for _, filter in ipairs(allAuraFilters) do
-			-- Counter to keep track of our aura index
-			local auraIndex = 1
-
-			-- Loop through all auras on the unit until we run out
-			while true do
-				local name, icon, applications, dispelName, duration, expirationTime, sourceUnit, _, _, spellId, _, _, _, _, timeMod = UnitAura(unit, auraIndex, filter)
-
-				-- Verify that we have an aura name as a proxy for if we've run out of auras to scan
-				if not name then
-					break
-				end
+		-- Go through all buffs and debuffs on the unit (read once, shared with the stock icons)
+		for listIndex, kind in ipairs(auraLists) do
+			local list = GetAuraList(parentFrame, kind)
+			local isHelpful = (listIndex == 1) or nil
+			for i = 1, list.count do
+				local entry = list[i]
 
 				-- Reuse a table from this frame's pool
 				local auraData = pool[poolIndex]
@@ -123,30 +115,27 @@ function ImprovedRaidFrames:UpdateUnitAuras_Classic(parentFrame, forceRefresh)
 					pool[poolIndex] = auraData
 				end
 
-				auraData.name = name
-				auraData.icon = icon
-				auraData.applications = applications
-				auraData.dispelName = dispelName
-				auraData.duration = duration
-				auraData.expirationTime = expirationTime
-				auraData.sourceUnit = sourceUnit
-				auraData.spellId = spellId
-				auraData.timeMod = timeMod
+				auraData.name = entry.name
+				auraData.icon = entry.icon
+				auraData.applications = entry.count
+				auraData.dispelName = entry.debuffType
+				auraData.duration = entry.duration
+				auraData.expirationTime = entry.expirationTime
+				auraData.sourceUnit = entry.unitCaster
+				auraData.spellId = entry.spellId
+				auraData.timeMod = nil
 
 				-- Set our isHelpful/isHarmful flags to match the C_UnitAuras API syntax for compatibility with the rest of the addon
-				auraData.isHelpful = (filter == "HELPFUL") or nil
-				auraData.isHarmful = (filter == "HARMFUL") or nil
+				auraData.isHelpful = isHelpful
+				auraData.isHarmful = (not isHelpful) or nil
 
-				-- Add our auraIndex into the table
-				auraData.auraIndex = auraIndex
+				-- The aura's index (buffs and debuffs are counted separately, as with the HELPFUL and HARMFUL filters)
+				auraData.auraIndex = entry.index
 
 				-- Add our auraData to the IRF_unitAuras table; only tracked auras use up a pool table
 				if self:addToAuraTable(parentFrame, auraData) then
 					poolIndex = poolIndex + 1
 				end
-
-				-- Increment the aura index counter
-				auraIndex = auraIndex + 1
 			end
 		end
 	end

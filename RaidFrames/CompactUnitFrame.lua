@@ -64,7 +64,12 @@ function CompactUnitFrame_OnEvent(self, event, ...)
         CompactUnitFrame_UpdateName(self);
         CompactUnitFrame_UpdateHealthBorder(self);
     elseif ( event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_REGEN_DISABLED" ) then
-        CompactUnitFrame_SetAurasDirty(self); --We filter differently based on whether the player is in Combat, so we need to update when that changes.
+        --We filter differently based on whether the player is in Combat, so the icons are sorted again (the auras themselves
+        --didn't change, so they aren't read again).
+        if ( self.unitExists ) then
+            self.aurasRefilter = true;
+            CompactUnitFrame_CheckNeedsUpdate(self);
+        end
     elseif ( event == "READY_CHECK" ) then
         CompactUnitFrame_UpdateReadyCheck(self);
     elseif ( event == "READY_CHECK_FINISHED" ) then
@@ -142,6 +147,7 @@ end
 
 function CompactUnitFrame_SetAurasDirty(self)
     self.aurasDirty = true;
+    CompactUnitFrame_InvalidateAuras(self);
     CompactUnitFrame_CheckNeedsUpdate(self);
 end
 
@@ -190,7 +196,7 @@ function CompactUnitFrame_CheckNeedsUpdate(self)
     -- Performance optimization to reduce UI update time in large raids:
     -- Only run the update when there is some deferred or periodic work for this frame.
     -- If the frame specifies a custom OnUpdate, assume they always want it called (for now).
-    local needsUpdate = self.OnUpdate or self.onUpdateFrame ~= nil or self.rangeCheck ~= nil or self.readyCheckDecay ~= nil or self.aurasDirty or self.healthDirty or self.healPredictionDirty or self.powerDirty;
+    local needsUpdate = self.OnUpdate or self.onUpdateFrame ~= nil or self.rangeCheck ~= nil or self.readyCheckDecay ~= nil or self.aurasDirty or self.healthDirty or self.healPredictionDirty or self.powerDirty or self.aurasRefilter;
     if ( needsUpdate ) then
         if ( not updateFrames[self] ) then
             updateFrames[self] = true;
@@ -223,6 +229,8 @@ function CompactUnitFrame_OnUpdate(self, elapsed)
                 CompactUnitFrame_UpdateAuras(self);
             end
             self.aurasDirty = nil;
+        elseif self.aurasRefilter then
+            CompactUnitFrame_RefilterAuras(self);
         end
 
         -- This is frequent and expensive, update once per frame at most.
@@ -274,7 +282,9 @@ function CompactUnitFrame_SetUnit(frame, unit)
         frame.healthDirty = nil;
         frame.healPredictionDirty = nil;
         frame.powerDirty = nil;
+        frame.aurasRefilter = nil;
         frame.onUpdateFrame = nil;
+        CompactUnitFrame_InvalidateAuras(frame);
         updateFrames[frame] = nil;
 
         frame:SetAttribute("unit", unit);
@@ -424,6 +434,8 @@ function CompactUnitFrame_UpdateAll(frame)
     frame.powerDirty = nil;
     frame.healPredictionDirty = nil;
     frame.aurasDirty = nil;
+    frame.aurasRefilter = nil;
+    CompactUnitFrame_InvalidateAuras(frame);
 
     if ( frame.unitExists ) then
         CompactUnitFrame_UpdateMaxHealth(frame);
@@ -1101,139 +1113,251 @@ function CompactUnitFrame_UpdateCenterStatusIcon(frame)
 end
 
 --Other internal functions
+
+--Improved Raid Frames: one aura scan per unit.
+--Compact Raid Frames read every aura three or four times per update (once to find it, again to check whether to show it,
+--again to draw it, and the debuffs once more for the dispel icons), and Improved Raid Frames' indicators then scanned
+--everything a second time. Now each list (buffs, debuffs, and the debuffs you can dispel) is read once per aura change,
+--into tables that are reused, and the stock icons and the indicators all draw from those lists. A list nobody needs is
+--not read at all. Entering or leaving combat only changes which buffs are shown, so it re-sorts the lists without
+--reading the auras again.
+
+local function GetAuraCache(frame)
+    local cache = frame.IRF_auraCache;
+    if ( not cache ) then
+        cache = { buffs = { count = 0 }, debuffs = { count = 0 }, raid = { count = 0 } };
+        frame.IRF_auraCache = cache;
+    end
+    return cache;
+end
+
+--Mark a frame's aura lists out of date (they are read again the next time something needs them)
+function CompactUnitFrame_InvalidateAuras(frame)
+    local cache = frame.IRF_auraCache;
+    if ( cache ) then
+        cache.buffs.valid = nil;
+        cache.debuffs.valid = nil;
+        cache.raid.valid = nil;
+    end
+end
+
+local function ScanAuraList(frame, kind, list)
+    local unit = frame.displayedUnit;
+    local count = 0;
+    if ( unit ) then
+        local index = 1;
+        while ( true ) do
+            local name, rank, icon, applications, debuffType, duration, expirationTime, unitCaster, canStealOrPurge, _, spellId;
+            if ( kind == "buffs" ) then
+                name, rank, icon, applications, debuffType, duration, expirationTime, unitCaster, canStealOrPurge, _, spellId = UnitBuff(unit, index);
+            elseif ( kind == "debuffs" ) then
+                name, rank, icon, applications, debuffType, duration, expirationTime, unitCaster, canStealOrPurge, _, spellId = UnitDebuff(unit, index);
+            else
+                name, rank, icon, applications, debuffType, duration, expirationTime, unitCaster, canStealOrPurge, _, spellId = UnitDebuff(unit, index, "RAID");
+            end
+            if ( not name ) then
+                break;
+            end
+            count = count + 1;
+            local entry = list[count];
+            if ( not entry ) then
+                entry = {};
+                list[count] = entry;
+            end
+            entry.name = name;
+            entry.icon = icon;
+            entry.count = applications or 0;
+            entry.debuffType = debuffType;
+            entry.duration = duration;
+            entry.expirationTime = expirationTime;
+            entry.unitCaster = unitCaster;
+            entry.spellId = spellId;
+            entry.index = index;
+            index = index + 1;
+        end
+    end
+    list.count = count;
+    list.valid = true;
+end
+
+--- Get one of a frame's aura lists ("buffs", "debuffs", or "raid" for the debuffs you can dispel), reading it if it is
+--- out of date. Entries: name, icon, count, debuffType, duration, expirationTime, unitCaster, spellId, index (the aura
+--- index for that list's filter). The list and its entries are reused: don't keep them.
+function CompactUnitFrame_GetAuraList(frame, kind)
+    local list = GetAuraCache(frame)[kind];
+    if ( not list.valid ) then
+        ScanAuraList(frame, kind, list);
+    end
+    return list;
+end
+
+--- Whether a frame shows one kind of stock aura icon ("buffs", "debuffs" or "dispel"). Improved Raid Frames' options
+--- replace this (Overrides.lua).
+function CompactUnitFrame_IsStockAuraShown(frame, kind)
+    return true;
+end
+
 function CompactUnitFrame_UpdateAuras(frame)
     if ( not frame.onUpdateFrame ) then
+        CompactUnitFrame_InvalidateAuras(frame);
+        frame.aurasRefilter = nil;
         CompactUnitFrame_UpdateBuffs(frame);
         CompactUnitFrame_UpdateDebuffs(frame);
         CompactUnitFrame_UpdateDispellableDebuffs(frame);
     end
 end
 
+--Re-sort the stock buff and debuff icons without reading the auras again (used when entering or leaving combat)
+function CompactUnitFrame_RefilterAuras(frame)
+    frame.aurasRefilter = nil;
+    if ( not frame.onUpdateFrame and frame.displayedUnit ) then
+        CompactUnitFrame_UpdateBuffs(frame);
+        CompactUnitFrame_UpdateDebuffs(frame);
+    end
+end
+
+local function IsMine(unitCaster)
+    return unitCaster == "player" or unitCaster == "pet" or unitCaster == "vehicle";
+end
+
+local function ShouldDisplayBuffEntry(entry, visibilityType)
+    local hasCustom, alwaysShowMine, showForMySpec = SpellGetVisibilityInfo(entry.spellId, visibilityType);
+    if ( hasCustom ) then
+        return showForMySpec or (alwaysShowMine and IsMine(entry.unitCaster));
+    else
+        local selfBuff, canApplyAura = SpellIsSelfBuff(entry.spellId);
+        return IsMine(entry.unitCaster) and canApplyAura and not selfBuff;
+    end
+end
+
+local function ShouldDisplayDebuffEntry(entry, visibilityType)
+    local hasCustom, alwaysShowMine, showForMySpec = SpellGetVisibilityInfo(entry.spellId, visibilityType);
+    if ( hasCustom ) then
+        return showForMySpec or (alwaysShowMine and IsMine(entry.unitCaster));   --Would only be "mine" in the case of something like forbearance.
+    else
+        return true;
+    end
+end
+
+local function IsPriorityDebuffEntry(entry)
+    if ( playerClassFilename == "PALADIN" ) then
+        return entry.spellId == 25771;  --Forbearance
+    elseif ( playerClassFilename == "PRIEST" ) then
+        return entry.spellId == 6788;   --Weakened Soul
+    end
+    return false;
+end
+
+local function SetCount(auraFrame, count)
+    if ( count > 1 ) then
+        auraFrame.count:Show();
+        auraFrame.count:SetText(count >= 100 and BUFF_STACKS_OVERFLOW or count);
+    else
+        auraFrame.count:Hide();
+    end
+end
+
+local function SetBuffFromEntry(buffFrame, entry)
+    buffFrame.icon:SetTexture(entry.icon);
+    SetCount(buffFrame, entry.count);
+    buffFrame:SetID(entry.index);
+    CompactUnitFrame_UpdateCooldownFrame(buffFrame, entry.expirationTime, entry.duration);
+    buffFrame:Show();
+end
+
+local function SetDebuffFromEntry(debuffFrame, entry, filter)
+    debuffFrame.filter = filter;
+    debuffFrame.icon:SetTexture(entry.icon);
+    SetCount(debuffFrame, entry.count);
+    debuffFrame:SetID(entry.index);
+    CompactUnitFrame_UpdateCooldownFrame(debuffFrame, entry.expirationTime, entry.duration);
+
+    local color = DebuffTypeColor[entry.debuffType] or DebuffTypeColor["none"];
+    debuffFrame.border:SetVertexColor(color.r, color.g, color.b);
+
+    debuffFrame.isBossBuff = false;
+    debuffFrame:SetSize(debuffFrame.baseSize, debuffFrame.baseSize);
+    debuffFrame:Show();
+end
+
+local function GetVisibilityType()
+    return UnitAffectingCombat("player") and "RAID_INCOMBAT" or "RAID_OUTOFCOMBAT";
+end
+
 function CompactUnitFrame_UpdateBuffs(frame)
-    if ( not frame.buffFrames or not frame.optionTable.displayBuffs ) then
+    if ( not frame.buffFrames or not frame.optionTable.displayBuffs or not frame.displayedUnit or not CompactUnitFrame_IsStockAuraShown(frame, "buffs") ) then
         CompactUnitFrame_HideAllBuffs(frame);
         return;
     end
 
-    local index = 1;
+    local list = CompactUnitFrame_GetAuraList(frame, "buffs");
+    local visibilityType = GetVisibilityType();
     local frameNum = 1;
-    local filter = nil;
-    while ( frameNum <= frame.maxBuffs ) do
-        local buffName = UnitBuff(frame.displayedUnit, index, filter);
-        if ( buffName ) then
-            if ( CompactUnitFrame_UtilShouldDisplayBuff(frame.displayedUnit, index, filter) and not CompactUnitFrame_UtilIsBossAura(frame.displayedUnit, index, filter, true) ) then
-                local buffFrame = frame.buffFrames[frameNum];
-                CompactUnitFrame_UtilSetBuff(buffFrame, frame.displayedUnit, index, filter);
-                frameNum = frameNum + 1;
-            end
-        else
+    for i = 1, list.count do
+        if ( frameNum > frame.maxBuffs ) then
             break;
         end
-        index = index + 1;
+        local entry = list[i];
+        if ( ShouldDisplayBuffEntry(entry, visibilityType) ) then
+            SetBuffFromEntry(frame.buffFrames[frameNum], entry);
+            frameNum = frameNum + 1;
+        end
     end
     for i=frameNum, frame.maxBuffs do
-        local buffFrame = frame.buffFrames[i];
-        buffFrame:Hide();
+        frame.buffFrames[i]:Hide();
     end
 end
 
 function CompactUnitFrame_UpdateDebuffs(frame)
-    if ( not frame.debuffFrames or not frame.optionTable.displayDebuffs ) then
+    if ( not frame.debuffFrames or not frame.optionTable.displayDebuffs or not frame.displayedUnit or not CompactUnitFrame_IsStockAuraShown(frame, "debuffs") ) then
         CompactUnitFrame_HideAllDebuffs(frame);
         return;
     end
 
-    local index = 1;
-    local frameNum = 1;
-    local filter = nil;
     local maxDebuffs = frame.maxDebuffs;
---[[
-    --Show both Boss buffs & debuffs in the debuff location
-    --First, we go through all the debuffs looking for any boss flagged ones.
-    while ( frameNum <= maxDebuffs ) do
-        local debuffName = UnitDebuff(frame.displayedUnit, index, filter);
-        if ( debuffName ) then
-            if ( CompactUnitFrame_UtilIsBossAura(frame.displayedUnit, index, filter, false) ) then
-                local debuffFrame = frame.debuffFrames[frameNum];
-                CompactUnitFrame_UtilSetDebuff(debuffFrame, frame.displayedUnit, index, filter, true, false);
-                frameNum = frameNum + 1;
-                --Boss debuffs are about twice as big as normal debuffs, so display one less.
-                local bossDebuffScale = (debuffFrame.baseSize + BOSS_DEBUFF_SIZE_INCREASE)/debuffFrame.baseSize
-                maxDebuffs = maxDebuffs - (bossDebuffScale - 1);
-            end
-        else
+    local frameNum = 1;
+    local list = CompactUnitFrame_GetAuraList(frame, "debuffs");
+
+    --First the debuffs with a priority (e.g. Weakened Soul and Forbearance)
+    for i = 1, list.count do
+        if ( frameNum > maxDebuffs ) then
             break;
         end
-        index = index + 1;
-    end
-
-    --Then we go through all the buffs looking for any boss flagged ones.
-    index = 1;
-    while ( frameNum <= maxDebuffs ) do
-        local debuffName = UnitBuff(frame.displayedUnit, index, filter);
-        if ( debuffName ) then
-            if ( CompactUnitFrame_UtilIsBossAura(frame.displayedUnit, index, filter, true) ) then
-                local debuffFrame = frame.debuffFrames[frameNum];
-                CompactUnitFrame_UtilSetDebuff(debuffFrame, frame.displayedUnit, index, filter, true, true);
-                frameNum = frameNum + 1;
-                --Boss debuffs are about twice as big as normal debuffs, so display one less.
-                local bossDebuffScale = (debuffFrame.baseSize + BOSS_DEBUFF_SIZE_INCREASE)/debuffFrame.baseSize
-                maxDebuffs = maxDebuffs - (bossDebuffScale - 1);
-            end
-        else
-            break;
+        local entry = list[i];
+        if ( IsPriorityDebuffEntry(entry) ) then
+            SetDebuffFromEntry(frame.debuffFrames[frameNum], entry, nil);
+            frameNum = frameNum + 1;
         end
-        index = index + 1;
     end
-]]
-    --Now we go through the debuffs with a priority (e.g. Weakened Soul and Forbearance)
-    index = 1;
-    while ( frameNum <= maxDebuffs ) do
-        local debuffName = UnitDebuff(frame.displayedUnit, index, filter);
-        if ( debuffName ) then
-            if ( CompactUnitFrame_UtilIsPriorityDebuff(frame.displayedUnit, index, filter) ) then
-                local debuffFrame = frame.debuffFrames[frameNum];
-                CompactUnitFrame_UtilSetDebuff(debuffFrame, frame.displayedUnit, index, filter, false, false);
-                frameNum = frameNum + 1;
-            end
-        else
-            break;
+
+    --Then all normal debuffs (only the ones you can dispel, if that option is on)
+    if ( frame.optionTable.displayNonBossDebuffs and frameNum <= maxDebuffs ) then
+        local filter = nil;
+        if ( frame.optionTable.displayOnlyDispellableDebuffs ) then
+            filter = "RAID";
+            list = CompactUnitFrame_GetAuraList(frame, "raid");
         end
-        index = index + 1;
-    end
-
-    if ( frame.optionTable.displayOnlyDispellableDebuffs ) then
-        filter = "RAID";
-    end
-
-    index = 1;
-    --Now, we display all normal debuffs.
-    if ( frame.optionTable.displayNonBossDebuffs ) then
-        while ( frameNum <= maxDebuffs ) do
-            local debuffName = UnitDebuff(frame.displayedUnit, index, filter);
-            if ( debuffName ) then
-                if ( CompactUnitFrame_UtilShouldDisplayDebuff(frame.displayedUnit, index, filter) and not CompactUnitFrame_UtilIsBossAura(frame.displayedUnit, index, filter, false) and
-                    not CompactUnitFrame_UtilIsPriorityDebuff(frame.displayedUnit, index, filter)) then
-                    local debuffFrame = frame.debuffFrames[frameNum];
-                    CompactUnitFrame_UtilSetDebuff(debuffFrame, frame.displayedUnit, index, filter, false, false);
-                    frameNum = frameNum + 1;
-                end
-            else
+        local visibilityType = GetVisibilityType();
+        for i = 1, list.count do
+            if ( frameNum > maxDebuffs ) then
                 break;
             end
-            index = index + 1;
+            local entry = list[i];
+            if ( ShouldDisplayDebuffEntry(entry, visibilityType) and not IsPriorityDebuffEntry(entry) ) then
+                SetDebuffFromEntry(frame.debuffFrames[frameNum], entry, filter);
+                frameNum = frameNum + 1;
+            end
         end
     end
 
     for i=frameNum, frame.maxDebuffs do
-        local debuffFrame = frame.debuffFrames[i];
-        debuffFrame:Hide();
+        frame.debuffFrames[i]:Hide();
     end
 end
 
 local dispellableDebuffTypes = { Magic = true, Curse = true, Disease = true, Poison = true};
 function CompactUnitFrame_UpdateDispellableDebuffs(frame)
-    if ( not frame.dispelDebuffFrames or not frame.optionTable.displayDispelDebuffs ) then
+    if ( not frame.dispelDebuffFrames or not frame.optionTable.displayDispelDebuffs or not frame.displayedUnit or not CompactUnitFrame_IsStockAuraShown(frame, "dispel") ) then
         CompactUnitFrame_HideAllDispelDebuffs(frame);
         return;
     end
@@ -1245,24 +1369,21 @@ function CompactUnitFrame_UpdateDispellableDebuffs(frame)
         end
     end
 
-    local index = 1;
     local frameNum = 1;
-    local filter = "RAID";  --Only dispellable debuffs.
-    while ( frameNum <= frame.maxDispelDebuffs ) do
-        local name, rank, icon, count, debuffType, duration, expirationTime, unitCaster, canStealOrPurge, _, spellId = UnitDebuff(frame.displayedUnit, index, filter);
-        if ( dispellableDebuffTypes[debuffType] and not frame["hasDispel"..debuffType] ) then
-            frame["hasDispel"..debuffType] = true;
-            local dispellDebuffFrame = frame.dispelDebuffFrames[frameNum];
-            CompactUnitFrame_UtilSetDispelDebuff(dispellDebuffFrame, debuffType, index)
-            frameNum = frameNum + 1;
-        elseif ( not name ) then
+    local list = CompactUnitFrame_GetAuraList(frame, "raid");  --Only dispellable debuffs.
+    for i = 1, list.count do
+        if ( frameNum > frame.maxDispelDebuffs ) then
             break;
         end
-        index = index + 1;
+        local debuffType = list[i].debuffType;
+        if ( dispellableDebuffTypes[debuffType] and not frame["hasDispel"..debuffType] ) then
+            frame["hasDispel"..debuffType] = true;
+            CompactUnitFrame_UtilSetDispelDebuff(frame.dispelDebuffFrames[frameNum], debuffType, list[i].index);
+            frameNum = frameNum + 1;
+        end
     end
     for i=frameNum, frame.maxDispelDebuffs do
-        local dispellDebuffFrame = frame.dispelDebuffFrames[i];
-        dispellDebuffFrame:Hide();
+        frame.dispelDebuffFrames[i]:Hide();
     end
 end
 

@@ -4,7 +4,7 @@
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.9.2-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
+[![Version](https://img.shields.io/badge/Version-1.9.3-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 </div>
@@ -13,7 +13,7 @@ WoW 3.3.5a addon which replaces and improves upon **Compact Raid Frames**, **Enh
 
 Improved Raid Frames includes the **Compact Raid Frames** backport of the retail raid frames, so it needs no other addons. It adds configurable aura indicators, heal prediction and absorb shields, a right-click menu that no longer causes "action blocked" errors, Ctrl-click focus, and a set of performance improvements that matter most in 25 and 40-player raids.
 
-> **Version 1.9.2 (pre-release of 2.0).** Compact Raid Frames and !!!ClassicAPI are no longer needed. Version 1.0.3, which still uses them, stays available on the [`v1.0.3` branch](https://github.com/EvilTactician/ImprovedRaidFrames/tree/v1.0.3).
+> **Version 1.9.3 (pre-release of 2.0).** Compact Raid Frames and !!!ClassicAPI are no longer needed. Version 1.0.3, which still uses them, stays available on the [`v1.0.3` branch](https://github.com/EvilTactician/ImprovedRaidFrames/tree/v1.0.3).
 
 ## Requirements
 
@@ -110,8 +110,8 @@ These improvements are always on.
 - **Group changes are grouped.** Joining, leaving, swapping groups and going offline come as a burst of events. The frames are now updated once for the whole burst, and only frames that now show a different player (or whose player went on or offline) get a full update. The rest only refresh their role icon.
 - **Target changes update two frames.** Compact Raid Frames updated every frame when you changed target. Now only the frames of your old and your new target are updated (plus the main tank target frames).
 - **One range check instead of two.** Enhanced Raid Frames ran its range check after Compact Raid Frames' own.
-- **No duplicate aura scanning.** Enhanced Raid Frames scanned every aura change separately from Compact Raid Frames and created new tables for every aura each time. Improved Raid Frames scans right after Compact Raid Frames, reuses its tables, and skips the scan entirely when no indicator watches anything.
-- **Stock icons that are turned off aren't scanned at all.** Enhanced Raid Frames only hid them after Compact Raid Frames had scanned them.
+- **Each aura is read once.** Compact Raid Frames read every aura three or four times per update (to find it, to decide whether to show it, to draw it, and the debuffs again for the dispel icons), and Enhanced Raid Frames then scanned everything again for its indicators, creating new tables each time. Now the buffs, the debuffs and the debuffs you can dispel are each read once per change, into reused tables, and the stock icons and the indicators all draw from them. A list nothing needs (icons turned off, no indicator watching anything) isn't read at all.
+- **Entering or leaving combat doesn't rescan auras.** Only which buffs the stock icons show depends on combat, so the icons are re-sorted from the lists that were already read.
 - **One indicator timer** instead of a separate repeating timer for every active indicator. It also spreads its updates over the rendered frames, and only redraws an indicator when its countdown second changes.
 - **One heal prediction dispatcher.** The Heal Extension registered 13 library callbacks on every frame, so every heal or shield update called up to 80 handlers. Improved Raid Frames registers them once and finds the frame by GUID.
 

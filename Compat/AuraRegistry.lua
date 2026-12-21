@@ -4,7 +4,6 @@ local Compat = ImprovedRaidFrames_Compat
 local API = Compat.API
 
 local GetSpellInfo = GetSpellInfo
-local UnitAura = UnitAura
 
 local AuraRegistry = {}
 
@@ -49,14 +48,6 @@ function API.SpellGetVisibilityInfo(SpellID, Type)
 			return (ShowMine ~= nil or ShowSpec ~= nil), ShowMine or false, ShowSpec or false
 		end
 	end
-end
-
---- UnitAura with the return values in the later API's order, plus whether the player can apply the aura
-function API.C_UnitAura(...)
-	local Name, Rank, Icon, Count, Type, Duration, Expire, Caster, Steal, Consolidate, ID = UnitAura(...)
-
-	local Info = Name and AuraRegistry[Name]
-	return Name, Icon, Count, Type, Duration, Expire, Caster, Steal, Consolidate, ID, (Info and Info[CAN_APPLY])
 end
 
 local function Register(SpellID, CanApply, SelfOnly, MineIn, MineOut, SpecIn, SpecOut)
