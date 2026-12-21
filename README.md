@@ -4,22 +4,20 @@
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.0.3-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
+[![Version](https://img.shields.io/badge/Version-1.9.0-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 </div>
 
-WoW 3.3.5a addon which replaces and improves upon both **Enhanced Raid Frames** and **Compact Raid Frames: Heal Extension** (CompactRaidFrame_HealEx).
+WoW 3.3.5a addon which replaces and improves upon **Compact Raid Frames**, **Enhanced Raid Frames** and **Compact Raid Frames: Heal Extension** (CompactRaidFrame_HealEx).
 
-Improved Raid Frames builds on the **Compact Raid Frames** backport of the retail raid frames. It adds configurable aura indicators, heal prediction and absorb shields, a right-click menu that no longer causes "action blocked" errors, Ctrl-click focus, and a set of performance improvements that matter most in 25 and 40-player raids.
+Improved Raid Frames includes the **Compact Raid Frames** backport of the retail raid frames, so it needs no other addons. It adds configurable aura indicators, heal prediction and absorb shields, a right-click menu that no longer causes "action blocked" errors, Ctrl-click focus, and a set of performance improvements that matter most in 25 and 40-player raids.
 
-> **Version 1.0.3.** Tested against Compact Raid Frames 1.14 and !!!ClassicAPI 1.32.
+> **Version 1.9.0 (pre-release of 2.0).** Compact Raid Frames and !!!ClassicAPI are no longer needed. Version 1.0.3, which still uses them, stays available on the [`v1.0.3` branch](https://github.com/EvilTactician/ImprovedRaidFrames/tree/v1.0.3).
 
 ## Requirements
 
 - World of Warcraft 3.3.5a (Wrath of the Lich King) client
-- [Compact Raid Frames](#credits) (`CompactRaidFrame`) by Tsoukie
-- [!!!ClassicAPI](#credits) by Tsoukie
 - Optional: the [mod-playerbot-heal-tracker](https://github.com/EvilTactician/mod-playerbot-heal-tracker) AzerothCore server module, to show the heals of playerbots (only for servers running mod-playerbots)
 
 ## Installation
@@ -27,7 +25,7 @@ Improved Raid Frames builds on the **Compact Raid Frames** backport of the retai
 1. Download the repository (green **Code** button → **Download ZIP**).
 2. Extract it into `World of Warcraft\Interface\AddOns\`.
 3. Rename the folder to exactly **`ImprovedRaidFrames`** (GitHub adds `-main` to the name). The folder name must match `ImprovedRaidFrames.toc`.
-4. Make sure Compact Raid Frames and !!!ClassicAPI are installed and enabled.
+4. Disable **Compact Raid Frames**: Improved Raid Frames includes its raid frames and stays off while it is enabled. **!!!ClassicAPI** is no longer needed either; disable it too unless another addon needs it.
 
 ### Moving over from Enhanced Raid Frames and Heal Extension
 
@@ -47,12 +45,12 @@ Settings are saved per account in `WTF\Account\<ACCOUNT>\SavedVariables\Improved
 
 ### Right-click menu and focus
 
-Compact Raid Frames opened Blizzard's shared unit menu from addon code. That taints Blizzard's menu code, so after the raid frames had been shown, **Set Focus** could be blocked anywhere in the UI ("CompactRaidFrame has been blocked from an action only available to the Blizzard UI"). Improved Raid Frames gives the raid frames their own menu, built on !!!ClassicAPI's separate dropdown code, so Blizzard's menus are never touched.
+Compact Raid Frames opened Blizzard's shared unit menu from addon code. That taints Blizzard's menu code, so after the raid frames had been shown, **Set Focus** could be blocked anywhere in the UI ("CompactRaidFrame has been blocked from an action only available to the Blizzard UI"). Improved Raid Frames gives the raid frames their own menu, built on its own copy of the dropdown code, so Blizzard's menus are never touched.
 
 - **Ctrl-left-click** a raid frame to set your focus to that unit, in or out of combat.
 - The menu's **Set Focus** line works out of combat. In combat the game doesn't allow addons to show secure buttons, so the line is greyed out with a reminder to use Ctrl-click.
 - **Main Tank** and **Main Assist** can be set from the menu, for anyone including yourself (raids only, for the leader and assistants, out of combat). Compact Raid Frames used Blizzard's raid member menu, which doesn't have them. Setting them is also Blizzard-only, so these lines run Blizzard's own `/maintank` and `/mainassist` commands through a secure button.
-- The menu also has: whisper, inspect, achievements, trade, follow, promote to leader/assistant, demote, master looter, uninvite/remove from raid, and for yourself loot method, loot threshold, convert to raid/party and leave party. Raid target icons are on Compact Raid Frames' slide-out manager.
+- The menu also has: whisper, inspect, achievements, trade, follow, promote to leader/assistant, demote, master looter, uninvite/remove from raid, and for yourself loot method, loot threshold, convert to raid/party and leave party. Raid target icons are on the raid manager panel (the tab on the left edge of the screen).
 - Raid frames are registered with **Clique** (`ClickCastFrames`) for players who use it.
 
 ### Aura indicators (from Enhanced Raid Frames)
@@ -113,17 +111,20 @@ These improvements are always on.
 
 ## Options
 
-Type **`/irf`**, or open **Interface → AddOns → Improved Raid Frames**. Sections: General, Indicator Options, Target Marker Options, Heal Prediction, Profiles, and Profile Import/Export. The **Open the Blizzard Raid Profiles Options** button opens Compact Raid Frames' own settings.
+Type **`/irf`**, or open **Interface → AddOns → Improved Raid Frames**. Sections: General, Frames, Indicator Options, Target Marker Options, Heal Prediction, Profiles, and Profile Import/Export.
+
+**Frames** holds the raid frames' own settings, which were on Compact Raid Frames' Raid Profiles screen: keep groups together, horizontal groups, sort order, pets, main tank and assist, frame size, class colours, power bars, border, aggro highlight, health text and which debuffs show. They belong to the active Improved Raid Frames profile, so they switch with it (and with dual spec). The options button on the raid manager panel opens this section too.
 
 ## Credits
 
 Improved Raid Frames builds on the work of others, who deserve the credit:
 
 - **Enhanced Raid Frames** by Britt W. Yazel (MIT licence), backported to 3.3.5a by Tsoukie. The aura indicators, target markers, options and much of the code come from it.
-- **Compact Raid Frames** (Blizzard's raid frames, backported to 3.3.5a) and **!!!ClassicAPI** by Tsoukie.
+- **Compact Raid Frames** by Blizzard, backported to 3.3.5a by Tsoukie. Its raid frames, manager panel and layout code are included in Improved Raid Frames.
+- **!!!ClassicAPI** by Tsoukie. The few parts the raid frames need (the dropdown menu code, some textures, button templates, the spell alert glow and the aura visibility list) are included, renamed so they never clash with it.
 - **Compact Raid Frames: Heal Extension** by Tsoukie, whose heal prediction this replaces.
-- Libraries, each under its own licence: Ace3, LibSharedMedia-3.0, AceGUI-3.0-SharedMediaWidgets, LibDeflate, LibDualSpec-1.0, LibRangeCheck-3.0, LibHealComm-4.0 (Shadowed, xbeeps, Azilroka, Tsoukie) and SpecializedAbsorbs-1.0.
+- Libraries, each under its own licence: Ace3, LibSharedMedia-3.0, AceGUI-3.0-SharedMediaWidgets, LibDeflate, LibDualSpec-1.0, LibRangeCheck-3.0, LibHealComm-4.0 (Shadowed, xbeeps, Azilroka, Tsoukie), SpecializedAbsorbs-1.0, LibGroupTalents-1.0, LibTalentQuery-1.0 and LibResComm-1.0.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). The libraries in `Libs` are distributed under their own licences.
+MIT, see [LICENSE](LICENSE). The libraries in `Libs` are distributed under their own licences. The raid frame code in `RaidFrames` comes from Compact Raid Frames (Blizzard's user interface code, backported by Tsoukie), and the files in `Compat` and `Media` from !!!ClassicAPI by Tsoukie.

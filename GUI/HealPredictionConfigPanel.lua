@@ -1,6 +1,9 @@
 -- Improved Raid Frames is a World of Warcraft® user interface addon.
 -- This file is part of Improved Raid Frames and is licensed under the MIT license (see LICENSE for details)
 
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
+
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames

@@ -4,6 +4,18 @@
 
 -- Backport based on: v3.12.6
 
+-- While the original Compact Raid Frames is enabled, Improved Raid Frames (which includes its raid frames) stays
+-- inactive for the session and asks to disable it (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then
+	local noticeFrame = CreateFrame("Frame")
+	noticeFrame:RegisterEvent("PLAYER_LOGIN")
+	noticeFrame:SetScript("OnEvent", function()
+		local L = LibStub("AceLocale-3.0"):GetLocale("ImprovedRaidFrames")
+		DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99Improved Raid Frames|r: " .. L["crfLoadedNotice"])
+	end)
+	return
+end
+
 --- ImprovedRaidFrames is the main addon object for the Improved Raid Frames add-on.
 ---@class ImprovedRaidFrames : AceAddon-3.0 @The main addon object for the Improved Raid Frames add-on
 _G.ImprovedRaidFrames = LibStub("AceAddon-3.0"):NewAddon("ImprovedRaidFrames", "AceTimer-3.0", "AceHook-3.0",
@@ -19,10 +31,6 @@ local AceDBOptions = LibStub("AceDBOptions-3.0")
 local AceConfigRegistry = LibStub("AceConfigRegistry-3.0")
 local AceConfigDialog = LibStub("AceConfigDialog-3.0")
 local AceDB = LibStub("AceDB-3.0")
-
--- The addon versions Improved Raid Frames was written and tested against
-ImprovedRaidFrames.TESTED_CRF_VERSION = "1.14"
-ImprovedRaidFrames.TESTED_CLASSICAPI_VERSION = "1.32"
 
 -- Detect the addons we replace. If they are still enabled, we leave their features to them so nothing runs twice.
 ImprovedRaidFrames.erfLoaded = IsAddOnLoaded("EnhancedRaidFrames") and true or false
@@ -50,14 +58,17 @@ function ImprovedRaidFrames:OnInitialize()
 	-- Register callbacks for profile switching
 	self.db.RegisterCallback(self, "OnProfileChanged", function()
 		self:MigrateDatabase()
+		self:ApplyRaidFrameSettings()
 		self:RefreshConfig()
 	end)
 	self.db.RegisterCallback(self, "OnProfileCopied", function()
 		self:MigrateDatabase()
+		self:ApplyRaidFrameSettings()
 		self:RefreshConfig()
 	end)
 	self.db.RegisterCallback(self, "OnProfileReset", function()
 		self:MigrateDatabase()
+		self:ApplyRaidFrameSettings()
 		self:RefreshConfig()
 	end)
 end
@@ -68,6 +79,9 @@ end
 function ImprovedRaidFrames:OnEnable()
 	-- Tell the user about anything that could affect how we work
 	self:CheckDependencies()
+
+	-- Set up the raid frames with this profile's settings (size, layout, what they show)
+	self:ApplyRaidFrameSettings()
 
 	-- Start the heal prediction module straight away, so incoming heals are tracked from the first frame update
 	self:EnableHealPrediction()
@@ -127,6 +141,9 @@ function ImprovedRaidFrames:InitializeDatabase()
 	-- Create database object
 	self.db = AceDB:New("ImprovedRaidFramesDB", defaults) --ImprovedRaidFramesDB is our saved variable table
 
+	-- Point the raid frames at this profile's raid frame settings
+	CompactUnitFrameProfiles_SetSettings(self.db.profile.raidFrames)
+
 	-- Enhance database and profile options using LibDualSpec
 	if not self.isWoWClassicEra then
 		-- Not available in Classic Era
@@ -141,6 +158,7 @@ end
 function ImprovedRaidFrames:InitializeConfigPanels()
 	-- Build our config panels
 	AceConfigRegistry:RegisterOptionsTable("Improved Raid Frames", self:CreateGeneralOptions())
+	AceConfigRegistry:RegisterOptionsTable("IRF Frames Options", self:CreateFramesOptions())
 	AceConfigRegistry:RegisterOptionsTable("IRF Indicator Options", self:CreateIndicatorOptions())
 	AceConfigRegistry:RegisterOptionsTable("IRF Target Marker Options", self:CreateIconOptions())
 	AceConfigRegistry:RegisterOptionsTable("IRF Heal Prediction Options", self:CreateHealPredictionOptions())
@@ -149,12 +167,37 @@ function ImprovedRaidFrames:InitializeConfigPanels()
 
 	-- Add to config panels to in-game interface options
 	AceConfigDialog:AddToBlizOptions("Improved Raid Frames", "Improved Raid Frames")
+	self.framesOptionsPanel = AceConfigDialog:AddToBlizOptions("IRF Frames Options", L["Frames"], "Improved Raid Frames")
 	AceConfigDialog:AddToBlizOptions("IRF Indicator Options", L["Indicator Options"], "Improved Raid Frames")
 	AceConfigDialog:AddToBlizOptions("IRF Target Marker Options", L["Target Marker Options"], "Improved Raid Frames")
 	AceConfigDialog:AddToBlizOptions("IRF Heal Prediction Options", L["Heal Prediction"], "Improved Raid Frames")
 	AceConfigDialog:AddToBlizOptions("IRF Profiles", L["Profiles"], "Improved Raid Frames")
 	AceConfigDialog:AddToBlizOptions("IRF Import Export Profile Options",
 			(L["Profile"] .. " " .. L["Import"] .. "/" .. L["Export"]), "Improved Raid Frames")
+end
+
+--- Open the raid frame settings (from the manager panel's options button and the General options)
+function ImprovedRaidFrames:OpenFramesOptions()
+	-- Opening a sub-panel for the first time needs two calls on this client
+	InterfaceOptionsFrame_OpenToCategory(self.framesOptionsPanel)
+	InterfaceOptionsFrame_OpenToCategory(self.framesOptionsPanel)
+end
+
+-- The raid frames can only be rearranged out of combat; settings changed in combat wait for it to end
+local raidFrameSettingsFrame = CreateFrame("Frame")
+raidFrameSettingsFrame:SetScript("OnEvent", function(frame)
+	frame:UnregisterEvent("PLAYER_REGEN_ENABLED")
+	ImprovedRaidFrames:ApplyRaidFrameSettings()
+end)
+
+--- Apply the active profile's raid frame settings to the raid frames
+function ImprovedRaidFrames:ApplyRaidFrameSettings()
+	CompactUnitFrameProfiles_SetSettings(self.db.profile.raidFrames)
+	if InCombatLockdown() then
+		raidFrameSettingsFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+		return
+	end
+	CompactUnitFrameProfiles_ApplyCurrentSettings()
 end
 
 --- Refresh everything that is affected by changes to the configuration
@@ -180,14 +223,6 @@ end
 
 --- Check the addons we depend on and the addons we replace, and tell the user about anything relevant.
 function ImprovedRaidFrames:CheckDependencies()
-	-- Version notice for the addons we build on
-	local crfVersion = GetAddOnMetadata("CompactRaidFrame", "Version")
-	local apiVersion = GetAddOnMetadata("!!!ClassicAPI", "Version")
-	if crfVersion ~= self.TESTED_CRF_VERSION or apiVersion ~= self.TESTED_CLASSICAPI_VERSION then
-		self:Print(string.format(L["versionNotice"], tostring(crfVersion), tostring(apiVersion),
-				self.TESTED_CRF_VERSION, self.TESTED_CLASSICAPI_VERSION))
-	end
-
 	-- Features we had to switch off because something we rely on is missing
 	if self.missingFeatures and #self.missingFeatures > 0 then
 		self:Print(L["missingFeatures"] .. " " .. table.concat(self.missingFeatures, ", "))

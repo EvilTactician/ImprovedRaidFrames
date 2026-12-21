@@ -1,0 +1,193 @@
+<!-- Improved Raid Frames: button templates the raid frame manager uses, from !!!ClassicAPI by Tsoukie (renamed so they never clash with it) -->
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+	<Button name="IRF_UIMenuButtonStretchTemplate" virtual="true">
+		<Size x="40" y="26" />
+		<Layers>
+			<Layer level="BORDER">
+				<Texture parentKey="TopLeft" name="$parentTopLeft" file="Interface\Buttons\UI-Silver-Button-Up">
+					<Size x="12" y="6" />
+					<Anchors>
+						<Anchor point="TOPLEFT" />
+					</Anchors>
+					<TexCoords left="0" right="0.09375" top="0" bottom="0.1875" />
+				</Texture>
+				<Texture parentKey="TopRight" name="$parentTopRight" file="Interface\Buttons\UI-Silver-Button-Up">
+					<Size x="12" y="6" />
+					<Anchors>
+						<Anchor point="TOPRIGHT" />
+					</Anchors>
+					<TexCoords left="0.53125" right="0.625" top="0" bottom="0.1875" />
+				</Texture>
+				<Texture parentKey="BottomLeft" name="$parentBottomLeft" file="Interface\Buttons\UI-Silver-Button-Up">
+					<Size x="12" y="6" />
+					<Anchors>
+						<Anchor point="BOTTOMLEFT" />
+					</Anchors>
+					<TexCoords left="0" right="0.09375" top="0.625" bottom="0.8125" />
+				</Texture>
+				<Texture parentKey="BottomRight" name="$parentBottomRight" file="Interface\Buttons\UI-Silver-Button-Up">
+					<Size x="12" y="6" />
+					<Anchors>
+						<Anchor point="BOTTOMRIGHT" />
+					</Anchors>
+					<TexCoords left="0.53125" right="0.625" top="0.625" bottom="0.8125" />
+				</Texture>
+				<Texture parentKey="TopMiddle" name="$parentTopMiddle" file="Interface\Buttons\UI-Silver-Button-Up">
+					<Size x="56" y="6" />
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeTo="$parentTopLeft" relativePoint="TOPRIGHT" />
+						<Anchor point="BOTTOMRIGHT" relativeTo="$parentTopRight" relativePoint="BOTTOMLEFT" />
+					</Anchors>
+					<TexCoords left="0.09375" right="0.53125" top="0" bottom="0.1875" />
+				</Texture>
+				<Texture parentKey="MiddleLeft" name="$parentMiddleLeft" file="Interface\Buttons\UI-Silver-Button-Up">
+					<Size x="12" y="14" />
+					<Anchors>
+						<Anchor point="TOPRIGHT" relativeTo="$parentTopLeft" relativePoint="BOTTOMRIGHT" />
+						<Anchor point="BOTTOMLEFT" relativeTo="$parentBottomLeft" relativePoint="TOPLEFT" />
+					</Anchors>
+					<TexCoords left="0" right="0.09375" top="0.1875" bottom="0.625" />
+				</Texture>
+				<Texture parentKey="MiddleRight" name="$parentMiddleRight" file="Interface\Buttons\UI-Silver-Button-Up">
+					<Size x="12" y="14" />
+					<Anchors>
+						<Anchor point="TOPRIGHT" relativeTo="$parentTopRight" relativePoint="BOTTOMRIGHT" />
+						<Anchor point="BOTTOMLEFT" relativeTo="$parentBottomRight" relativePoint="TOPLEFT" />
+					</Anchors>
+					<TexCoords left="0.53125" right="0.625" top="0.1875" bottom="0.625" />
+				</Texture>
+				<Texture parentKey="BottomMiddle" name="$parentBottomMiddle" file="Interface\Buttons\UI-Silver-Button-Up">
+					<Size x="56" y="6" />
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeTo="$parentBottomLeft" relativePoint="TOPRIGHT" />
+						<Anchor point="BOTTOMRIGHT" relativeTo="$parentBottomRight" relativePoint="BOTTOMLEFT" />
+					</Anchors>
+					<TexCoords left="0.09375" right="0.53125" top="0.625" bottom="0.8125" />
+				</Texture>
+				<Texture parentKey="MiddleMiddle" name="$parentMiddleMiddle" file="Interface\Buttons\UI-Silver-Button-Up">
+					<Size x="56" y="14" />
+					<Anchors>
+						<Anchor point="TOPLEFT" relativeTo="$parentTopLeft" relativePoint="BOTTOMRIGHT" />
+						<Anchor point="BOTTOMRIGHT" relativeTo="$parentBottomRight" relativePoint="TOPLEFT" />
+					</Anchors>
+					<TexCoords left="0.09375" right="0.53125" top="0.1875" bottom="0.625" />
+				</Texture>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnMouseDown>
+					if self:IsEnabled() then
+						self.TopLeft:SetTexture("Interface\\Buttons\\UI-Silver-Button-Down")
+						self.TopRight:SetTexture("Interface\\Buttons\\UI-Silver-Button-Down")
+						self.BottomLeft:SetTexture("Interface\\Buttons\\UI-Silver-Button-Down")
+						self.BottomRight:SetTexture("Interface\\Buttons\\UI-Silver-Button-Down")
+						self.TopMiddle:SetTexture("Interface\\Buttons\\UI-Silver-Button-Down")
+						self.MiddleLeft:SetTexture("Interface\\Buttons\\UI-Silver-Button-Down")
+						self.MiddleRight:SetTexture("Interface\\Buttons\\UI-Silver-Button-Down")
+						self.BottomMiddle:SetTexture("Interface\\Buttons\\UI-Silver-Button-Down")
+						self.MiddleMiddle:SetTexture("Interface\\Buttons\\UI-Silver-Button-Down")
+						if ( self.Icon ) then
+							if ( not self.Icon.oldPoint ) then
+								local point, relativeTo, relativePoint, x, y = self.Icon:GetPoint(1)
+								self.Icon.oldPoint = point
+								self.Icon.oldX = x
+								self.Icon.oldY = y
+							end
+							self.Icon:SetPoint(self.Icon.oldPoint, self.Icon.oldX + 1, self.Icon.oldY - 1)
+						end
+					end
+	      </OnMouseDown>
+			<OnMouseUp>
+					if self:IsEnabled() then
+						self.TopLeft:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.TopRight:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.BottomLeft:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.BottomRight:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.TopMiddle:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.MiddleLeft:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.MiddleRight:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.BottomMiddle:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.MiddleMiddle:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						if ( self.Icon ) then
+							self.Icon:SetPoint(self.Icon.oldPoint, self.Icon.oldX, self.Icon.oldY)
+						end
+					end
+	      </OnMouseUp>
+			<OnShow>
+					if self:IsEnabled() then
+						-- we need to reset our textures just in case we were hidden before a mouse up fired
+						self.TopLeft:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.TopRight:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.BottomLeft:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.BottomRight:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.TopMiddle:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.MiddleLeft:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.MiddleRight:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.BottomMiddle:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+						self.MiddleMiddle:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+					end
+	      </OnShow>
+			<OnEnable>
+					self.TopLeft:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+					self.TopRight:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+					self.BottomLeft:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+					self.BottomRight:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+					self.TopMiddle:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+					self.MiddleLeft:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+					self.MiddleRight:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+					self.BottomMiddle:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+					self.MiddleMiddle:SetTexture("Interface\\Buttons\\UI-Silver-Button-Up")
+	      </OnEnable>
+			<OnEnter>
+					if(self.tooltipText ~= nil) then
+						GameTooltip_AddNewbieTip(self, self.tooltipText, 1.0, 1.0, 1.0, self.newbieText)
+					end
+	      </OnEnter>
+			<OnLeave>
+					if(self.tooltipText ~= nil) then
+						GameTooltip:Hide()
+					end
+	      </OnLeave>
+		</Scripts>
+		<ButtonText parentKey="Text" name="$parentText">
+			<Anchors>
+				<Anchor point="CENTER" x="0" y="-1" />
+			</Anchors>
+		</ButtonText>
+		<NormalFont style="GameFontHighlightSmall" />
+		<HighlightFont style="GameFontHighlightSmall" />
+		<DisabledFont style="GameFontDisableSmall" />
+		<HighlightTexture file="Interface\Buttons\UI-Silver-Button-Highlight" alphaMode="ADD">
+			<TexCoords left="0" right="1.0" top="0.03" bottom="0.7175" />
+		</HighlightTexture>
+	</Button>
+	<Button name="IRF_UIPanelInfoButton" virtual="true">
+		<Size>
+			<AbsDimension x="16" y="16"/>
+		</Size>
+		<Layers>
+			<Layer level="ARTWORK">
+				<Texture name="$parentTexture" file="Interface\FriendsFrame\InformationIcon">
+					<Anchors>
+						<Anchor point="TOPLEFT"/>
+					</Anchors>
+				</Texture>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnMouseDown>
+				_G[self:GetName().."Texture"]:SetPoint("TOPLEFT", 1, -1)
+			</OnMouseDown>
+			<OnMouseUp>
+				_G[self:GetName().."Texture"]:SetPoint("TOPLEFT", 0, 0)
+			</OnMouseUp>
+		</Scripts>
+		<HighlightTexture file="Interface\FriendsFrame\InformationIcon-Highlight" alphaMode="ADD">
+			<Anchors>
+				<Anchor point="TOPLEFT" relativeTo="$parentTexture" relativePoint="TOPLEFT"/>
+			</Anchors>
+			<Color r="1" g="1" b="1" a="0.4"/>
+		</HighlightTexture>
+	</Button>
+</Ui>

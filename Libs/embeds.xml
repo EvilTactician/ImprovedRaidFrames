@@ -35,6 +35,11 @@ https://raw.githubusercontent.com/Gethe/wow-ui-source/live/Interface/FrameXML/UI
     <!--LibRangeCheck-->
     <Script file="LibRangeCheck-3.0\LibRangeCheck-3.0.lua"/>
 
+    <!--Raid frame roles from talents and incoming resurrections (from Compact Raid Frames)-->
+    <Include file="LibTalentQuery-1.0\LibTalentQuery-1.0.xml"/>
+    <Include file="LibGroupTalents-1.0\LibGroupTalents-1.0.xml"/>
+    <Include file="LibResComm-1.0\LibResComm-1.0.xml"/>
+
     <!--Heal prediction (from Compact Raid Frames: Heal Extension by Tsoukie)-->
     <Include file="LibHealComm-4.0\LibHealComm-4.0.xml"/>
     <Script file="SpecializedAbsorbs-1.0\SpecializedAbsorbs-1.0.lua"/>

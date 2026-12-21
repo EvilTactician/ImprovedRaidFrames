@@ -2,12 +2,15 @@
 -- Copyright (c) 2017-2023 Britt W. Yazel
 -- This code is licensed under the MIT license (see LICENSE for details)
 
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
+
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames
 local LibRangeCheck = LibStub("LibRangeCheck-3.0")
 
-local UnitInRange = C_UnitInRange
+local UnitInRange = ImprovedRaidFrames_Compat.API.C_UnitInRange
 
 -------------------------------------------------------------------------
 -------------------------------------------------------------------------

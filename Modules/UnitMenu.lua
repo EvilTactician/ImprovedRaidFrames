@@ -8,11 +8,14 @@
 -- menus too (target frame, party frames), with the error naming CompactRaidFrame. It also used the RAID_PLAYER menu,
 -- which has no Main Tank / Main Assist entries.
 --
--- We build the menu with !!!ClassicAPI's separate dropdown copy (C_UIDropDownMenu), so Blizzard's menu code is never
+-- We build the menu with our own copy of the dropdown code (IRF_UIDropDownMenu, from !!!ClassicAPI), so Blizzard's menu code is never
 -- touched. Setting focus and Main Tank / Main Assist are Blizzard-only actions that addon code can't perform; Focus.lua
 -- puts secure buttons over those lines when the menu opens out of combat, and Ctrl-left-click focuses at any time.
 --
 -- Raid target icons are left to Compact Raid Frames' slide-out manager.
+
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
 
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
@@ -20,8 +23,8 @@ local ImprovedRaidFrames = _G.ImprovedRaidFrames
 
 local L = LibStub("AceLocale-3.0"):GetLocale("ImprovedRaidFrames")
 
-if not (C_UIDropDownMenu_Initialize and C_ToggleDropDownMenu and C_UIDropDownMenu_AddButton and C_UIDropDownMenu_CreateInfo
-		and C_CloseDropDownMenus and CompactUnitFrame_SetMenuFunc) then
+if not (IRF_UIDropDownMenu_Initialize and IRF_ToggleDropDownMenu and IRF_UIDropDownMenu_AddButton and IRF_UIDropDownMenu_CreateInfo
+		and IRF_CloseDropDownMenus and CompactUnitFrame_SetMenuFunc) then
 	ImprovedRaidFrames:FeatureUnavailable("unit menu")
 	return
 end
@@ -39,7 +42,7 @@ local LOOT_METHODS = {
 -------------------------------------------------------------------------
 
 -- The one dropdown frame all unit frames share
-local dropDown = CreateFrame("Frame", "ImprovedRaidFramesUnitDropDown", UIParent, "C_UIDropDownMenuTemplate")
+local dropDown = CreateFrame("Frame", "ImprovedRaidFramesUnitDropDown", UIParent, "IRF_UIDropDownMenuTemplate")
 dropDown:Hide()
 ImprovedRaidFrames.unitDropDown = dropDown
 
@@ -50,7 +53,7 @@ ImprovedRaidFrames.unitDropDown = dropDown
 ---@param options table|nil @Extra info fields
 ---@return number @The index of the new button in its menu level
 local function AddButton(level, text, func, options)
-	local info = C_UIDropDownMenu_CreateInfo()
+	local info = IRF_UIDropDownMenu_CreateInfo()
 	info.text = text
 	info.func = func
 	info.notCheckable = true
@@ -59,8 +62,8 @@ local function AddButton(level, text, func, options)
 			info[k] = v
 		end
 	end
-	C_UIDropDownMenu_AddButton(info, level)
-	return _G["C_DropDownList" .. level].numButtons
+	IRF_UIDropDownMenu_AddButton(info, level)
+	return _G["IRF_DropDownList" .. level].numButtons
 end
 
 --- Get information about our rights and the unit's place in the group
@@ -308,10 +311,10 @@ local function InitializeMenu(self, level)
 		end
 
 		AddButton(level, CANCEL, function()
-			C_CloseDropDownMenus()
+			IRF_CloseDropDownMenus()
 		end)
 	elseif level == 2 then
-		local value = C_UIDROPDOWNMENU_MENU_VALUE
+		local value = IRF_UIDROPDOWNMENU_MENU_VALUE
 		if value == "LOOT_METHOD" then
 			AddLootMethodButtons(level)
 		elseif value == "LOOT_THRESHOLD" then
@@ -320,7 +323,7 @@ local function InitializeMenu(self, level)
 	end
 end
 
-C_UIDropDownMenu_Initialize(dropDown, InitializeMenu, "MENU")
+IRF_UIDropDownMenu_Initialize(dropDown, InitializeMenu, "MENU")
 
 -------------------------------------------------------------------------
 -------------------------------------------------------------------------
@@ -334,16 +337,16 @@ function ImprovedRaidFrames.ShowUnitMenu(frame)
 	end
 
 	-- Opening the menu for a different frame while it's open would otherwise just close it
-	if C_DropDownList1:IsShown() and dropDown.ownerFrame ~= frame then
-		C_CloseDropDownMenus()
+	if IRF_DropDownList1:IsShown() and dropDown.ownerFrame ~= frame then
+		IRF_CloseDropDownMenus()
 	end
 
 	dropDown.unit = unit
 	dropDown.ownerFrame = frame
-	C_ToggleDropDownMenu(1, nil, dropDown, frame:GetName(), 0, 0)
+	IRF_ToggleDropDownMenu(1, nil, dropDown, frame:GetName(), 0, 0)
 
 	-- Put the secure buttons over the lines with Blizzard-only actions (Set Focus, Main Tank, Main Assist)
-	if C_DropDownList1:IsShown() and C_UIDROPDOWNMENU_OPEN_MENU == dropDown then
+	if IRF_DropDownList1:IsShown() and IRF_UIDROPDOWNMENU_OPEN_MENU == dropDown then
 		ImprovedRaidFrames:PlaceMenuSecureButtons(dropDown)
 	end
 end

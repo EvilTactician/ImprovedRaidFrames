@@ -20,6 +20,9 @@
 -- a BYE from us would switch the bot heals off for them as well. We therefore never send BYE: turning the option off
 -- just stops us asking, and the server forgets the request at logout.
 
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
+
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames

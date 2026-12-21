@@ -31,10 +31,13 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --]]
 
--- Don't load unless we are Retail or Wrath Classic
-if WOW_PROJECT_ID ~= WOW_PROJECT_MAINLINE and WOW_PROJECT_ID ~= WOW_PROJECT_WRATH_CLASSIC then return end
+-- Don't load unless we are Retail or Wrath Classic. The 3.3.5 client has no WOW_PROJECT_ID (only !!!ClassicAPI defines
+-- it): treat that as Wrath. (Improved Raid Frames: works without !!!ClassicAPI.)
+local WRATH = WOW_PROJECT_WRATH_CLASSIC or 11
+local projectId = WOW_PROJECT_ID or WRATH
+if projectId ~= WOW_PROJECT_MAINLINE and projectId ~= WRATH then return end
 
-local MAJOR, MINOR = "LibDualSpec-1.0", 22
+local MAJOR, MINOR = "LibDualSpec-1.0", 23
 assert(LibStub, MAJOR.." requires LibStub")
 local lib, minor = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
@@ -72,7 +75,12 @@ local AceDB3 = LibStub('AceDB-3.0', true)
 local AceDBOptions3 = LibStub('AceDBOptions-3.0', true)
 local AceConfigRegistry3 = LibStub('AceConfigRegistry-3.0', true)
 
-local isRetail = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE
+local isRetail = WOW_PROJECT_MAINLINE ~= nil and projectId == WOW_PROJECT_MAINLINE
+
+-- Not part of the 3.3.5 client
+local WrapTextInColorCode = WrapTextInColorCode or function(text, colorHexString)
+	return "|c" .. colorHexString .. text .. "|r"
+end
 local numSpecs = 2
 local specNames = {TALENT_SPEC_PRIMARY, TALENT_SPEC_SECONDARY}
 if isRetail then

@@ -2,11 +2,14 @@
 -- Copyright (c) 2017-2023 Britt W. Yazel
 -- This code is licensed under the MIT license (see LICENSE for details)
 
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
+
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames
 
-local UnitAura = C_UnitAura
+local UnitAura = ImprovedRaidFrames_Compat.API.C_UnitAura
 local allAuraFilters = { "HELPFUL", "HARMFUL" }
 
 -------------------------------------------------------------------------

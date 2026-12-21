@@ -12,6 +12,9 @@
 -- seconds. We replace that with one shared timer, which checks a few frames on every rendered frame so each frame is
 -- still checked every 0.5 seconds without all the checks landing in the same rendered frame.
 
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
+
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames

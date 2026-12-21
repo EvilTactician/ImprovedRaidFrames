@@ -1,18 +1,38 @@
 ## Interface: 30300
 ## Title: Improved Raid Frames
-## Notes: Extends Compact Raid Frames with aura indicators, heal prediction, a taint-free unit menu, Ctrl-click focus and raid performance improvements
-## Author: EvilTactician (based on Enhanced Raid Frames by Britt W. Yazel and Compact Raid Frames by Tsoukie)
-## Version: 1.0.3
+## Notes: Raid frames with aura indicators, heal prediction, a taint-free unit menu, Ctrl-click focus and raid performance improvements
+## Author: EvilTactician (based on Compact Raid Frames by Blizzard and Tsoukie, and Enhanced Raid Frames by Britt W. Yazel)
+## Version: 1.9.0
 ## DefaultState: enabled
 ## SavedVariables: ImprovedRaidFramesDB
-## RequiredDeps: !!!ClassicAPI, CompactRaidFrame
-## OptionalDeps: Clique
+## OptionalDeps: CompactRaidFrame, Clique
+
+# Compatibility layer: what the raid frames used from !!!ClassicAPI, kept private (must load first)
+Compat\Compat.lua
+Compat\AuraRegistry.lua
+Compat\Templates.xml
+Compat\IRF_UIDropDownMenu.xml
+Compat\IRF_UIDropDownMenu.lua
+Compat\IRF_EasyMenu.lua
+Compat\OverlayGlow.xml
 
 # Libraries
 Libs\embeds.xml
 
 # Locales
 Localizations\Localizations.xml
+RaidFrames\Locales\Locales.xml
+
+# Raid frames (from Compact Raid Frames by Blizzard and Tsoukie)
+RaidFrames\PartyFrameCompat.lua
+RaidFrames\Profiles.lua
+RaidFrames\FlowContainer.lua
+RaidFrames\CompactUnitFrame.xml
+RaidFrames\CompactRaidGroup.xml
+RaidFrames\CompactRaidFrameReservationManager.lua
+RaidFrames\CompactRaidFrameContainer.xml
+RaidFrames\CompactRaidFrameManager.xml
+RaidFrames\Create.lua
 
 # Core
 ImprovedRaidFrames.lua
@@ -47,6 +67,7 @@ XML\IndicatorTemplate.xml
 
 # GUI
 GUI\GeneralConfigPanel.lua
+GUI\FramesConfigPanel.lua
 GUI\IndicatorConfigPanel.lua
 GUI\TargetMarkerConfigPanel.lua
 GUI\HealPredictionConfigPanel.lua
