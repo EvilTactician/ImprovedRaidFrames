@@ -39,6 +39,7 @@ local unitMap = {}
 local guidMap = {}
 local guidMapPool = {}
 local guidMapDirty = true
+local RebuildGUIDMap -- function, defined below
 
 -- Frames that need a range check (created below, once the range timer function exists)
 local rangeFrames
@@ -254,7 +255,7 @@ eventFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
 
 --- Rebuild the GUID -> frames map. Only done when the group changes, so heal and absorb updates can find their frames
 --- with a single table lookup instead of every frame calling UnitGUID() for every update.
-local function RebuildGUIDMap()
+function RebuildGUIDMap()
 	for guid, list in pairs(guidMap) do
 		wipe(list)
 		guidMapPool[#guidMapPool + 1] = list

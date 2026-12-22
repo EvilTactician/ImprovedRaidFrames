@@ -4,7 +4,7 @@
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.9.4-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
+[![Version](https://img.shields.io/badge/Version-1.9.5-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 </div>
@@ -13,7 +13,7 @@ WoW 3.3.5a addon which replaces and improves upon **Compact Raid Frames**, **Enh
 
 Improved Raid Frames includes the **Compact Raid Frames** backport of the retail raid frames, so it needs no other addons. It adds configurable aura indicators, heal prediction and absorb shields, a right-click menu that no longer causes "action blocked" errors, Ctrl-click focus, and a set of performance improvements that matter most in 25 and 40-player raids.
 
-> **Version 1.9.4 (pre-release of 2.0).** Compact Raid Frames and !!!ClassicAPI are no longer needed. Version 1.0.3, which still uses them, stays available on the [`v1.0.3` branch](https://github.com/EvilTactician/ImprovedRaidFrames/tree/v1.0.3).
+> **Version 1.9.5 (pre-release of 2.0).** Compact Raid Frames and !!!ClassicAPI are no longer needed. Version 1.0.3, which still uses them, stays available on the [`v1.0.3` branch](https://github.com/EvilTactician/ImprovedRaidFrames/tree/v1.0.3).
 
 ## Requirements
 
@@ -78,6 +78,7 @@ Fixed compared to Enhanced Raid Frames:
 - The **`dispel`** wildcard works again. It relied on LibDispel, which the 3.3.5a backport doesn't have, so it never matched. Improved Raid Frames checks your spellbook (and your Felhunter's) for dispel spells instead.
 - **Mine only** for indicators had an operator precedence bug.
 - **Target markers** were placed relative to the health bar while also being shifted up for the power bar, so their positions came out jumbled. They now have three positions (Left, Center, Right on the middle of the frame) plus the horizontal and vertical offsets for fine-tuning; older 9-position settings map to the matching column.
+- **Pet frames** fade when the pet is out of range again. With the range options of Enhanced Raid Frames they never did.
 - A watched spell ID could match part of a longer ID (774 also matched 17740).
 - Changing an indicator's aura list now shows straight away, instead of at the next buff change.
 - Importing a profile no longer re-creates the settings database, which used to stop profile switching from refreshing the frames.
@@ -122,6 +123,8 @@ These improvements are always on.
 Type **`/irf`**, or open **Interface → AddOns → Improved Raid Frames**. Sections: General, Frames, Indicator Options, Target Marker Options, Heal Prediction, Profiles, and Profile Import/Export.
 
 **Frames** holds the raid frames' own settings, which were on Compact Raid Frames' Raid Profiles screen: keep groups together, horizontal groups, sort order, pets, main tank and assist (and whether that section sits to the left of the raid frames or in a row above them), frame size, class colours, power bars, border, aggro highlight, health text and which debuffs show. They belong to the active Improved Raid Frames profile, so they switch with it (and with dual spec). The options button on the raid manager panel opens this section too.
+
+**Profiles:** every character starts with a profile of its own. To use one setup on several characters, open **Profiles** and pick the same profile under *Existing Profiles* on each of them (changes then apply to all of them), or use *Copy From* to start from another character's settings and keep them separate.
 
 ## Credits
 

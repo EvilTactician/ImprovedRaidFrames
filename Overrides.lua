@@ -97,7 +97,7 @@ end
 --- This replaces the default CompactUnitFrame_UpdateInRange function for our frames.
 ---@param frame table @The frame to update the alpha on
 function ImprovedRaidFrames:UpdateInRange(frame)
-	if self.erfLoaded or not self.ShouldContinue(frame, true) then
+	if self.erfLoaded or not self.ShouldContinue(frame, true, true) then
 		return
 	end
 
