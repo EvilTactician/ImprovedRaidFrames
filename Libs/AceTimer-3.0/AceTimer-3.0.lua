@@ -17,12 +17,13 @@
 -- @name AceTimer-3.0
 -- @release $Id: AceTimer-3.0.lua 0000 2026-10-17 22:00:00Z tsoukie $
 
-local MAJOR, MINOR = "AceTimer-3.0", 1072 -- Bump minor on changes (1072: Improved Raid Frames, works without !!!ClassicAPI)
+local MAJOR, MINOR = "AceTimer-3.0", 1073 -- Bump minor on changes (1072: Improved Raid Frames, works without !!!ClassicAPI; 1073: takes over waiting timers from older versions correctly)
 local AceTimer, oldminor = LibStub:NewLibrary(MAJOR, MINOR)
 
 if not AceTimer then return end -- No upgrade needed
 AceTimer.activeTimers = AceTimer.activeTimers or {} -- Active timer list
 local activeTimers = AceTimer.activeTimers -- Upvalue our private data
+local legacyHandles = {} -- Text handles given out by versions before 10, for timers taken over from them
 
 -- Lua APIs
 local type, unpack, next, error, select = type, unpack, next, error, select
@@ -239,6 +240,7 @@ end
 -- and the timer has not fired yet or was canceled before.
 -- @param id The id of the timer, as returned by `:ScheduleTimer` or `:ScheduleRepeatingTimer`
 function AceTimer:CancelTimer(id)
+	id = legacyHandles[id] or id
 	if not activeTimers[id] then
 		return false
 	end
@@ -267,6 +269,7 @@ end
 -- @param id The id of the timer, as returned by `:ScheduleTimer` or `:ScheduleRepeatingTimer`
 -- @return The time left on the timer.
 function AceTimer:TimeLeft(id)
+	id = legacyHandles[id] or id
 	if not activeTimers[id] then
 		return 0
 	else
@@ -313,6 +316,11 @@ if oldminor and oldminor < MINOR then
 					local newTimer
 					local argsCount = timer.argsCount or (timer.args and #timer.args) or 0
 					local args = timer.args or timer
+					-- Versions before 10 only store a delay on repeating timers; later ones store it on every timer and set looping.
+					local looping = timer.looping or (timer.when and timer.delay)
+					if timer.when and timer.arg ~= nil then
+						args, argsCount = { timer.arg }, 1
+					end
 
 					-- Determine remaining delay
 					local delay = timer.delay
@@ -320,10 +328,10 @@ if oldminor and oldminor < MINOR then
 					-- Handle Animation-based timers (< v17)
 					if type(timer.GetDuration) == "function" then
 						timer:GetParent():Stop()
-						if not timer.looping then
+						if not looping then
 							delay = timer:GetDuration() - timer:GetElapsed()
 						end
-					elseif not timer.looping then
+					elseif not looping then
 						if timer.ends then
 							delay = timer.ends - GetTime()
 						elseif timer.when then
@@ -334,7 +342,7 @@ if oldminor and oldminor < MINOR then
 					delay = (type(delay) == "number" and delay > 0.01) and delay or 0.01
 
 					-- Reschedule
-					if timer.looping or (timer.delay and not timer.when) then
+					if looping then
 						newTimer = AceTimer.ScheduleRepeatingTimer(timer.object, callback, delay, unpack(args, 1, argsCount))
 					else
 						newTimer = AceTimer.ScheduleTimer(timer.object, callback, delay, unpack(args, 1, argsCount))
@@ -350,6 +358,8 @@ if oldminor and oldminor < MINOR then
 
 						newTimer.handle = handle
 						activeTimers[handle] = true
+					elseif type(handle) == "string" then
+						legacyHandles[handle] = newTimer
 					end
 				end
 			end
