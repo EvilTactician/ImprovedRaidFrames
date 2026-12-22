@@ -304,15 +304,32 @@ function CompactRaidFrameManager_UpdateFilterInfo(self)
     end
 end
 
+--Improved Raid Frames: with groups kept together the role buttons can't be clicked, but their counts are still useful.
+--Dim only the button itself then, and keep the icon and count readable.
+local ROLE_BUTTON_TEXTURES = { "TopLeft", "TopMiddle", "TopRight", "MiddleLeft", "MiddleMiddle", "MiddleRight", "BottomLeft", "BottomMiddle", "BottomRight" };
+local function SetRoleButtonCountOnly(button, countOnly)
+    if ( button.countOnly == countOnly ) then
+        return;
+    end
+    button.countOnly = countOnly;
+    for i=1, #ROLE_BUTTON_TEXTURES do
+        button[ROLE_BUTTON_TEXTURES[i]]:SetAlpha(countOnly and 0.5 or 1);
+    end
+    button:SetDisabledFontObject(countOnly and GameFontHighlightSmall or GameFontDisableSmall);
+    button:Enable();    --So that disabling it next applies the font
+end
+
 function CompactRaidFrameManager_UpdateRoleFilterButton(button)
     local totalAlive, totalCount = RaidInfoCounts["aliveRole"..button.role], RaidInfoCounts["totalRole"..button.role]
     button:SetFormattedText("%s %d/%d", button.roleTexture, totalAlive, totalCount);
     local keepGroupsTogether = CompactRaidFrameManager_GetSetting("KeepGroupsTogether");
     keepGroupsTogether = keepGroupsTogether and keepGroupsTogether ~= "0";
+    local countOnly = (keepGroupsTogether and totalCount > 0) and true or false;
+    SetRoleButtonCountOnly(button, countOnly);
     if ( totalCount == 0 or keepGroupsTogether ) then
         button.selectedHighlight:Hide();
         button:Disable();
-        button:SetAlpha(0.5);
+        button:SetAlpha(countOnly and 1 or 0.5);
     else
         button:Enable();
         button:SetAlpha(1);

@@ -138,7 +138,9 @@ function FlowContainer_DoLayout(container)
 
     --To make things easier to understand, I'll comment this as if it was horizontal. To see the vertical comments, just turn your head 90 degrees.
     local currentSecondaryLine, currentPrimaryLine = 1, 1;
-    local currentSecondaryOffset, currentPrimaryOffset = container.startingSecondaryOffset or 0, container.startingPrimaryOffset or 0;
+    --Improved Raid Frames: lines before the first line break start this far in (container.flowFirstLinesOffset)
+    local lineStart = container.flowFirstLinesOffset or 0;
+    local currentSecondaryOffset, currentPrimaryOffset = container.startingSecondaryOffset or lineStart, container.startingPrimaryOffset or 0;
     local lineMaxSize = 0;
     local maxSecondaryOffset = 0;
     local atomicAddStart = nil;
@@ -154,7 +156,10 @@ function FlowContainer_DoLayout(container)
                     currentSecondaryOffset + object["Get"..primaryDirection](object) > availablePrimary) ) then	--We went past the max pixel width.
 
                 if ( not (atomicAddStart and atomicAtBeginning) ) then	--If we're in an atomic add and we started at the beginning of the line, wrapping won't help us
-                    currentSecondaryOffset = 0;	--Move back all the way to the left
+                    if ( object == "linebreak" ) then
+                        lineStart = 0;
+                    end
+                    currentSecondaryOffset = lineStart;	--Move back all the way to the left
                     currentPrimaryLine = 1;	--Reset column count
                     currentPrimaryOffset = currentPrimaryOffset + lineMaxSize + secondarySpacing;	--Move down by the size of the biggest object in the last row
                     currentSecondaryLine = currentSecondaryLine + 1;	--Move to the next row.
@@ -194,7 +199,7 @@ function FlowContainer_DoLayout(container)
                 currentSecondaryOffset = currentSecondaryOffset + object;
             elseif ( objectType == "string" ) then
                 if ( object == "beginatomic" ) then
-                    if ( currentSecondaryOffset == 0 ) then
+                    if ( currentSecondaryOffset == lineStart ) then
                         atomicAtBeginning = true;		--If we're already at the top, we don't want to move anything to the next row. (There's no way it would help.)
                     end
                     atomicAddStart = i + 1;

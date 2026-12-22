@@ -4,7 +4,7 @@
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.9.6-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
+[![Version](https://img.shields.io/badge/Version-1.9.7-green)](https://github.com/EvilTactician/ImprovedRaidFrames)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 </div>
@@ -13,7 +13,7 @@ WoW 3.3.5a addon which replaces and improves upon **Compact Raid Frames**, **Enh
 
 Improved Raid Frames includes the **Compact Raid Frames** backport of the retail raid frames, so it needs no other addons. It adds configurable aura indicators, heal prediction and absorb shields, a right-click menu that no longer causes "action blocked" errors, Ctrl-click focus, and a set of performance improvements that matter most in 25 and 40-player raids.
 
-> **Version 1.9.6 (pre-release of 2.0).** Compact Raid Frames and !!!ClassicAPI are no longer needed. Version 1.0.3, which still uses them, stays available on the [`v1.0.3` branch](https://github.com/EvilTactician/ImprovedRaidFrames/tree/v1.0.3).
+> **Version 1.9.7 (pre-release of 2.0).** Compact Raid Frames and !!!ClassicAPI are no longer needed. Version 1.0.3, which still uses them, stays available on the [`v1.0.3` branch](https://github.com/EvilTactician/ImprovedRaidFrames/tree/v1.0.3).
 
 ## Requirements
 
@@ -60,7 +60,7 @@ Compact Raid Frames opened Blizzard's shared unit menu from addon code. That tai
 
 Every raid frame has 9 spots where a small icon can appear: Top-Left, Top, Top-Right, Left, Center, Right, Bottom-Left, Bottom and Bottom-Right. For each spot you choose what to watch for; the icon shows when the unit has that buff or debuff (for example your Renew, or a debuff that needs removing).
 
-**Setting one up:** Options → Improved Raid Frames → **Indicator Options** → pick a position → type into the **Aura Watch List** box, one entry per line:
+**Setting one up:** Options → Improved Raid Frames → **Indicator Options** → pick a position → type into the box on the **Aura Watch List** tab, one entry per line:
 
 - a spell name, e.g. `Renew`
 - a spell ID, e.g. `139`

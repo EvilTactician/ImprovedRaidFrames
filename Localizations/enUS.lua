@@ -139,8 +139,6 @@ L["markerPosition_desc"] = "Position of the target marker relative to the frame"
 
 L["indicatorOptions_desc"] = "Please select an indicator position from the dropdown menu below"
 
-L["instructions_desc1"] = "The box to the right contains the list of auras to watch at the selected position"
-
 L["Aura Watch List"] = true
 L["auras_desc"] = "The list of buffs, debuffs, and/or wildcards to watch in this position"
 L["auras_usage"] = "Enter the names or spell IDs of each aura, each on a separate line"

@@ -7,6 +7,7 @@ MAX_RAID_GROUPS = 8;
 local _;
 local PLAYER_ZONE_TYPE;
 local PLAYER_REGEN_ENABLED_AWAIT;
+local GROUP_TITLE_HEIGHT = 14;  --Height of a group's title ("Group 1", CompactRaidGroup.xml)
 
 local GetBattlefieldInstanceRunTime = GetBattlefieldInstanceRunTime
 
@@ -250,6 +251,7 @@ function CompactRaidFrameContainer_LayoutFrames(self)
     end
     self.flowTopInset = nil;
     self.flowTopInsetWidth = nil;
+    self.flowFirstLinesOffset = nil;
 
     FlowContainer_PauseUpdates(self);   --We don't want to update it every time we add an item.
 
@@ -263,6 +265,10 @@ function CompactRaidFrameContainer_LayoutFrames(self)
             row.flowPauseUpdates = false;
             CompactRaidFrameContainer_LayoutFlaggedRow(self);
         else
+            --Groups have a title above their first frame: start as far down, so the frames line up with those of the groups.
+            if ( self.groupMode == "discrete" ) then
+                self.flowFirstLinesOffset = GROUP_TITLE_HEIGHT;
+            end
             CompactRaidFrameContainer_AddFlaggedUnits(self);
             FlowContainer_AddLineBreak(self);
         end
