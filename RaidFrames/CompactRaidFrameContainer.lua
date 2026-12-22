@@ -158,7 +158,7 @@ function CompactRaidFrameContainer_SetFlaggedPosition(self, position)
 end
 
 --The row the main tank/assist section is laid out in when it is shown above the raid frames
-local FLAGGED_ROW_GAP = 8;     --Space between the row and the raid frames, and between one tank's frames and the next
+local FLAGGED_ROW_GAP = 8;     --Space between the row and the raid frames
 local function GetFlaggedRow(self)
     local row = self.flaggedRow;
     if ( not row ) then
@@ -166,25 +166,41 @@ local function GetFlaggedRow(self)
         row:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0);
         row:SetHeight(1);
         FlowContainer_Initialize(row);
-        FlowContainer_SetOrientation(row, "horizontal");
+        FlowContainer_PauseUpdates(row);    --CompactRaidFrameContainer_LayoutFlaggedRow places the frames, not the flow
         self.flaggedRow = row;
     end
     return row;
 end
 
---Lay out the main tank/assist row and keep its space free at the top of the raid frames
+--Lay out the main tank/assist row and keep its space free at the top of the raid frames.
+--Each tank/assist takes two columns: the unit itself, and next to it its target with the target's target below that.
+--Every frame has a fixed place, whether or not there is a target to show, so nothing moves when targets change.
 function CompactRaidFrameContainer_LayoutFlaggedRow(self)
     local row = self.flaggedRow;
-    row:SetWidth(max(self:GetWidth(), 1));
-    FlowContainer_DoLayout(row);
-    local usedX, usedY = FlowContainer_GetUsedBounds(row);
-    if ( usedY > 0 ) then
-        self.flowTopInset = usedY + FLAGGED_ROW_GAP;
-        self.flowTopInsetWidth = usedX;
-    else
+    local frames = row.flowFrames;  --In threes: the unit, its target, its target's target
+    if ( #frames == 0 ) then
         self.flowTopInset = nil;
         self.flowTopInsetWidth = nil;
+        return;
     end
+
+    local width, height = frames[1]:GetSize();
+    local perLine = max(floor(self:GetWidth() / (width * 2)), 1);
+    local count = #frames / 3;
+    for i = 1, count do
+        local unitFrame, targetFrame, targetOfTargetFrame = frames[i * 3 - 2], frames[i * 3 - 1], frames[i * 3];
+        local x = ((i - 1) % perLine) * width * 2;
+        local y = -floor((i - 1) / perLine) * height;
+        unitFrame:ClearAllPoints();
+        unitFrame:SetPoint("TOPLEFT", row, "TOPLEFT", x, y);
+        targetFrame:ClearAllPoints();
+        targetFrame:SetPoint("TOPLEFT", row, "TOPLEFT", x + width, y);
+        targetOfTargetFrame:ClearAllPoints();
+        targetOfTargetFrame:SetPoint("TOPLEFT", row, "TOPLEFT", x + width, y - targetFrame:GetHeight());
+    end
+
+    self.flowTopInset = ceil(count / perLine) * height + FLAGGED_ROW_GAP;
+    self.flowTopInsetWidth = min(count, perLine) * width * 2;
 end
 
 function CompactRaidFrameContainer_SetBorderShown(self, showBorder)
@@ -260,9 +276,7 @@ function CompactRaidFrameContainer_LayoutFrames(self)
         if ( self.flaggedPosition == "above" ) then
             row = GetFlaggedRow(self);
             row.active = true;
-            FlowContainer_PauseUpdates(row);
             CompactRaidFrameContainer_AddFlaggedUnits(self, row);
-            row.flowPauseUpdates = false;
             CompactRaidFrameContainer_LayoutFlaggedRow(self);
         else
             --Groups have a title above their first frame: start as far down, so the frames line up with those of the groups.
@@ -396,11 +410,9 @@ function CompactRaidFrameContainer_AddFlaggedUnits(self, flow)
             local unit = "raid"..i;
             local name, rank, subgroup, level, class, fileName, zone, online, isDead, role, isML = GetRaidRosterInfo(i);
             if ( role == desiredRole ) then
-                if ( flow ~= self and #flow.flowFrames > 0 ) then
-                    FlowContainer_AddSpacer(flow, FLAGGED_ROW_GAP);    --In the row above the raid frames: some space between tanks
+                if ( flow == self ) then
+                    FlowContainer_BeginAtomicAdd(flow); --We want each unit to be right next to its target and target of target.
                 end
-
-                FlowContainer_BeginAtomicAdd(flow); --We want each unit to be right next to its target and target of target.
 
                 CompactRaidFrameContainer_AddUnitFrame(self, unit, "flagged", flow);
 
@@ -415,7 +427,9 @@ function CompactRaidFrameContainer_AddFlaggedUnits(self, flow)
                 --Add some space before the next one.
                 --FlowContainer_AddSpacer(self, 36);
 
-                FlowContainer_EndAtomicAdd(flow);
+                if ( flow == self ) then
+                    FlowContainer_EndAtomicAdd(flow);
+                end
             end
         end
     end
