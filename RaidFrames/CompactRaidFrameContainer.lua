@@ -157,27 +157,22 @@ function CompactRaidFrameContainer_SetFlaggedPosition(self, position)
     end
 end
 
---The row the main tank/assist section is laid out in when it is shown above the raid frames
-local FLAGGED_ROW_GAP = 8;     --Space between the row and the raid frames
+local FLAGGED_ROW_GAP = 8;     --Space between the main tank/assist row and the raid frames below it
+
+--The frames of the main tank/assist section when it is shown above the raid frames. Only a list the frames are added to:
+--CompactRaidFrameContainer_LayoutFlaggedRow places them, directly on the container.
 local function GetFlaggedRow(self)
-    local row = self.flaggedRow;
-    if ( not row ) then
-        row = CreateFrame("Frame", nil, self);
-        row:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0);
-        row:SetHeight(1);
-        FlowContainer_Initialize(row);
-        FlowContainer_PauseUpdates(row);    --CompactRaidFrameContainer_LayoutFlaggedRow places the frames, not the flow
-        self.flaggedRow = row;
+    if ( not self.flaggedRow ) then
+        self.flaggedRow = { flowFrames = {}, flowPauseUpdates = true };
     end
-    return row;
+    return self.flaggedRow;
 end
 
 --Lay out the main tank/assist row and keep its space free at the top of the raid frames.
 --Each tank/assist takes two columns: the unit itself, and next to it its target with the target's target below that.
 --Every frame has a fixed place, whether or not there is a target to show, so nothing moves when targets change.
 function CompactRaidFrameContainer_LayoutFlaggedRow(self)
-    local row = self.flaggedRow;
-    local frames = row.flowFrames;  --In threes: the unit, its target, its target's target
+    local frames = self.flaggedRow.flowFrames;  --In threes: the unit, its target, its target's target
     if ( #frames == 0 ) then
         self.flowTopInset = nil;
         self.flowTopInsetWidth = nil;
@@ -192,11 +187,11 @@ function CompactRaidFrameContainer_LayoutFlaggedRow(self)
         local x = ((i - 1) % perLine) * width * 2;
         local y = -floor((i - 1) / perLine) * height;
         unitFrame:ClearAllPoints();
-        unitFrame:SetPoint("TOPLEFT", row, "TOPLEFT", x, y);
+        unitFrame:SetPoint("TOPLEFT", self, "TOPLEFT", x, y);
         targetFrame:ClearAllPoints();
-        targetFrame:SetPoint("TOPLEFT", row, "TOPLEFT", x + width, y);
+        targetFrame:SetPoint("TOPLEFT", self, "TOPLEFT", x + width, y);
         targetOfTargetFrame:ClearAllPoints();
-        targetOfTargetFrame:SetPoint("TOPLEFT", row, "TOPLEFT", x + width, y - targetFrame:GetHeight());
+        targetOfTargetFrame:SetPoint("TOPLEFT", self, "TOPLEFT", x + width, y - targetFrame:GetHeight());
     end
 
     self.flowTopInset = ceil(count / perLine) * height + FLAGGED_ROW_GAP;
