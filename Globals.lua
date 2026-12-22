@@ -2,6 +2,9 @@
 -- Copyright (c) 2017-2023 Britt W. Yazel
 -- This code is licensed under the MIT license (see LICENSE for details)
 
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
+
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames
@@ -12,12 +15,10 @@ local L = LibStub("AceLocale-3.0"):GetLocale("ImprovedRaidFrames")
 -------------------------------------------------------------------------
 -------------------------------------------------------------------------
 
--- Set Classic and Classic_Era flags
-if WOW_PROJECT_ID == WOW_PROJECT_CLASSIC then
-	ImprovedRaidFrames.isWoWClassicEra = true
-elseif WOW_PROJECT_ID == WOW_PROJECT_WRATH_CLASSIC then
-	ImprovedRaidFrames.isWoWClassic = true
-end
+-- Improved Raid Frames runs on the 3.3.5 (Wrath of the Lich King) client
+ImprovedRaidFrames.isWoWClassic = true
+
+local CreateColor = ImprovedRaidFrames_Compat.API.CreateColor
 
 -- Declare Color Global Constants
 ImprovedRaidFrames.NORMAL_COLOR = CreateColor(1.0, 0.82, 0.0) --the default game yellow text color

@@ -73,8 +73,8 @@ L["40 yards"] = true
 
 L["generalOptions_desc"] = "Below you will find general configuration options. Please expand the 'Improved Raid Frames' menu item in the left-hand column to configure aura indicators, target markers, and more"
 
-L["Open the Blizzard Raid Profiles Options"] = true
-L["blizzardRaidOptionsButton_desc"] = "Launch the built-in raid profiles interface configuration menu"
+L["Raid Frame Settings"] = true
+L["raidFrameSettingsButton_desc"] = "Open the raid frame settings: layout, size and what the frames show."
 
 L["Default Icon Visibility"] = true
 
@@ -138,8 +138,6 @@ L["markerPosition_desc"] = "Position of the target marker relative to the frame"
 ----------------------------------------------------
 
 L["indicatorOptions_desc"] = "Please select an indicator position from the dropdown menu below"
-
-L["instructions_desc1"] = "The box to the right contains the list of auras to watch at the selected position"
 
 L["Aura Watch List"] = true
 L["auras_desc"] = "The list of buffs, debuffs, and/or wildcards to watch in this position"
@@ -271,8 +269,13 @@ Use at your own risk.
 ----------------------------------------------------
 
 -- Startup messages
-L["versionNotice"] = "Compact Raid Frames %s / !!!ClassicAPI %s found; Improved Raid Frames was tested with %s / %s. If something doesn't work, please report it."
-L["missingFeatures"] = "These features could not be enabled, because Compact Raid Frames or !!!ClassicAPI has changed:"
+L["crfImported"] = "Copied your Compact Raid Frames settings (raid profile \"%s\") into your Improved Raid Frames profile \"%s\"."
+L["crfSharedProfile"] = "Didn't copy your Compact Raid Frames settings, because this character uses the shared Improved Raid Frames profile \"%s\". Type /irf import to copy them into that profile anyway."
+L["crfNothingToImport"] = "This character has no Compact Raid Frames settings to copy."
+L["crfImportNeedsCRF"] = "Copying Compact Raid Frames settings only works while Compact Raid Frames is enabled: enable it, log in, and type /irf import (or just log in: each character's settings are copied on its first login)."
+L["crfNotImportedNotice"] = "This character's Compact Raid Frames settings haven't been copied. To copy them: enable Compact Raid Frames, log in with this character, then disable it again. Type /irf import to copy again later."
+L["crfLoadedNotice"] = "Improved Raid Frames now includes the raid frames, so it stays off while Compact Raid Frames is enabled. Disable Compact Raid Frames (and !!!ClassicAPI, unless another addon needs it) and reload."
+L["missingFeatures"] = "These features could not be enabled:"
 L["erfLoadedNotice"] = "Enhanced Raid Frames is still enabled, so its features (indicators, stock icon options, range fade, scale, background, target markers) are left to it. Copy its settings with the button on the Improved Raid Frames options page, then disable Enhanced Raid Frames."
 L["healExLoadedNotice"] = "Compact Raid Frames: Heal Extension is still enabled, so heal prediction is left to it and the Heal Prediction options have no effect. Disable it to use Improved Raid Frames' heal prediction."
 
@@ -288,7 +291,7 @@ L["erfImportUnavailable"] = "Enhanced Raid Frames settings were not found. Enabl
 -- Focus and menu
 L["Version"] = true
 L["Focus and Menu"] = true
-L["focusOptions_desc"] = "Ctrl-left-click a raid frame to set your focus to that unit, in or out of combat.\n\nThe right-click menu is Improved Raid Frames' own, so it no longer causes \"action blocked\" errors elsewhere in the UI. Its \"Set Focus\" line works out of combat; in combat the game doesn't allow it, so use Ctrl-left-click. In a raid, the leader and assistants can set Main Tank and Main Assist from the menu (out of combat). Raid target icons are on Compact Raid Frames' slide-out manager."
+L["focusOptions_desc"] = "Ctrl-left-click a raid frame to set your focus to that unit, in or out of combat.\n\nThe right-click menu is Improved Raid Frames' own, so it no longer causes \"action blocked\" errors elsewhere in the UI. Its \"Set Focus\" line works out of combat; in combat the game doesn't allow it, so use Ctrl-left-click. In a raid, the leader and assistants can set Main Tank and Main Assist from the menu (out of combat). Raid target icons are on the raid manager panel (the tab on the left edge of the screen)."
 L["secureHint"] = "That action couldn't be done from the menu. Close the menu and try again, or Ctrl-left-click a raid frame to set your focus."
 L["(out of combat)"] = true
 L["(Ctrl-click)"] = true
@@ -337,3 +340,26 @@ L["botHealsStatusWaiting"] = "waiting for the server to answer..."
 L["botHealsStatusDetected"] = "mod-playerbot-heal-tracker detected (version %s)"
 L["botHealsStatusNotDetected"] = "not detected. This server doesn't run mod-playerbot-heal-tracker, so playerbot heals can't be shown."
 L["botHealsNotDetected"] = "Show Playerbot Heals is on, but the server doesn't run mod-playerbot-heal-tracker, so playerbot heals can't be shown."
+
+-- Raid frame settings (Frames)
+L["Frames"] = true
+L["framesOptions_desc"] = "The raid frames' layout, size and what they show. These settings belong to the active profile. The raid frames can't change in combat, so these options are greyed out until combat ends."
+L["Layout"] = true
+L["Size"] = true
+L["Display"] = true
+L["Debuffs"] = true
+L["keepGroupsTogether_desc"] = "Show each raid group as its own block. When off, all members are shown in one block, in the sort order below."
+L["horizontalGroups_desc"] = "Lay out each group's members side by side instead of one under the other."
+L["sortBy_desc"] = "The order of the members when groups are not kept together."
+L["displayPets_desc"] = "Show the raid's pets (hunter, warlock and death knight pets) after the players."
+L["displayMainTankAndAssist_desc"] = "Show the members set as Main Tank or Main Assist in their own section, with their target and their target's target."
+L["Main Tank and Assist position"] = true
+L["mainTankAndAssistPosition_desc"] = "Where the Main Tank and Main Assist section is shown: in a column to the left of the raid frames, or in a row above them."
+L["Left of the raid frames"] = true
+L["Above the raid frames"] = true
+L["useClassColors_desc"] = "Colour the health bars by class instead of green."
+L["displayPowerBar_desc"] = "Show a mana, rage, energy or runic power bar under the health bar."
+L["displayBorder_desc"] = "Show a border around the groups and the frames."
+L["displayAggroHighlight_desc"] = "Highlight the frame of a member who has the attention of an enemy."
+L["displayNonBossDebuffs_desc"] = "Show debuffs from normal enemies too, not only from bosses."
+L["displayOnlyDispellableDebuffs_desc"] = "Only show debuffs you can remove."

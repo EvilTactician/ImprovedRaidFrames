@@ -2,6 +2,9 @@
 -- Copyright (c) 2017-2023 Britt W. Yazel
 -- This code is licensed under the MIT license (see LICENSE for details)
 
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
+
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames
@@ -60,6 +63,40 @@ function ImprovedRaidFrames:CreateDefaults()
 		absorbs = true, -- Absorb shields (SpecializedAbsorbs-1.0)
 		healAbsorbs = true, -- Heal absorb effects, e.g. Necrotic Strike
 		botHeals = false, -- Playerbot heals sent by the mod-playerbot-heal-tracker server module
+
+		--------------------------------
+		------ Raid Frame Settings -----
+		--------------------------------
+		-- The settings of Compact Raid Frames' former raid profiles (see RaidFrames\Profiles.lua), with its defaults
+		raidFrames = {
+			-- State (set from the manager panel)
+			shown = true,
+			locked = true,
+			isDynamic = true, -- Position follows the manager panel until the frames are moved
+
+			-- Layout
+			keepGroupsTogether = false,
+			horizontalGroups = false,
+			sortBy = "group",
+			displayPets = false,
+			displayMainTankAndAssist = true,
+			mainTankAndAssistPosition = "left",
+
+			-- Size
+			frameWidth = 72,
+			frameHeight = 36,
+
+			-- Display
+			useClassColors = false,
+			displayPowerBar = false,
+			displayBorder = true,
+			displayAggroHighlight = true,
+			healthText = "none",
+
+			-- Debuffs
+			displayNonBossDebuffs = true,
+			displayOnlyDispellableDebuffs = false,
+		},
 	}
 
 	defaults.global = {

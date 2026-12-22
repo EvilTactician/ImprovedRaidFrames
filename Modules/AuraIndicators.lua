@@ -2,6 +2,9 @@
 -- Copyright (c) 2017-2023 Britt W. Yazel
 -- This code is licensed under the MIT license (see LICENSE for details)
 
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
+
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames
@@ -56,7 +59,7 @@ function ImprovedRaidFrames:CreateIndicators(frame)
 		end)
 
 		if indicatorCreated then
-			PropagateTooltipMouseClicks(indicatorFrame)
+			ImprovedRaidFrames_Compat.API.PropagateTooltipMouseClicks(indicatorFrame)
 		end
 	end
 
@@ -365,7 +368,7 @@ end
 --- Clear all animations and hide the indicator frame
 --- @param indicatorFrame table @The indicator frame to process
 function ImprovedRaidFrames:ClearIndicator(indicatorFrame)
-	indicatorFrame.Cooldown:Clear()
+	indicatorFrame.Cooldown:Hide()
 	self:StopUpdateTicker(indicatorFrame)
 	self:UpdateOverlayGlow(indicatorFrame)
 	self:UpdateCountdownText(indicatorFrame)
@@ -389,6 +392,7 @@ function ImprovedRaidFrames:SetCooldownAnimation(indicatorFrame)
 		local duration = thisAura.duration
 		local modRate = thisAura.timeMod or 1
 		indicatorFrame.Cooldown:SetCooldown(startTime, duration, modRate)
+		indicatorFrame.Cooldown:Show()
 	end
 end
 
@@ -518,11 +522,11 @@ function ImprovedRaidFrames:UpdateIndicatorColor(indicatorFrame, remainingTime)
 			-- Color by remaining time
 			if remainingTime and self.db.profile["indicator-" .. i].colorIndicatorByTime_low ~= 0
 					and remainingTime <= self.db.profile["indicator-" .. i].colorIndicatorByTime_low then
-				indicatorFrame.Icon:SetColorTexture(self.RED_COLOR:GetRGB())
+				indicatorFrame.Icon:SetTexture(self.RED_COLOR:GetRGB())
 				return
 			elseif remainingTime and self.db.profile["indicator-" .. i].colorIndicatorByTime_high ~= 0
 					and remainingTime <= self.db.profile["indicator-" .. i].colorIndicatorByTime_high then
-				indicatorFrame.Icon:SetColorTexture(self.YELLOW_COLOR:GetRGB())
+				indicatorFrame.Icon:SetTexture(self.YELLOW_COLOR:GetRGB())
 				return
 			end
 		end
@@ -530,23 +534,23 @@ function ImprovedRaidFrames:UpdateIndicatorColor(indicatorFrame, remainingTime)
 		-- Set the color by debuff type
 		if self.db.profile["indicator-" .. i].colorIndicatorByDebuff and thisAura.isHarmful and thisAura.dispelName then
 			if thisAura.dispelName == "poison" then
-				indicatorFrame.Icon:SetColorTexture(self.GREEN_COLOR:GetRGB())
+				indicatorFrame.Icon:SetTexture(self.GREEN_COLOR:GetRGB())
 				return
 			elseif thisAura.dispelName == "curse" then
-				indicatorFrame.Icon:SetColorTexture(self.PURPLE_COLOR:GetRGB())
+				indicatorFrame.Icon:SetTexture(self.PURPLE_COLOR:GetRGB())
 				return
 			elseif thisAura.dispelName == "disease" then
-				indicatorFrame.Icon:SetColorTexture(self.BROWN_COLOR:GetRGB())
+				indicatorFrame.Icon:SetTexture(self.BROWN_COLOR:GetRGB())
 				return
 			elseif thisAura.dispelName == "magic" then
-				indicatorFrame.Icon:SetColorTexture(self.BLUE_COLOR:GetRGB())
+				indicatorFrame.Icon:SetTexture(self.BLUE_COLOR:GetRGB())
 				return
 			end
 		end
 	end
 
 	-- Set the color to the user select choice
-	indicatorFrame.Icon:SetColorTexture(unpack(self.db.profile["indicator-" .. i].indicatorColor))
+	indicatorFrame.Icon:SetTexture(unpack(self.db.profile["indicator-" .. i].indicatorColor))
 end
 
 --- Update the indicator countdown text color
@@ -602,9 +606,9 @@ function ImprovedRaidFrames:UpdateOverlayGlow(indicatorFrame, remainingTime)
 	if self.db.profile["indicator-" .. i].indicatorGlow and remainingTime
 			and (self.db.profile["indicator-" .. i].glowRemainingSecs == 0
 			or self.db.profile["indicator-" .. i].glowRemainingSecs >= remainingTime) then
-		ActionButton_ShowOverlayGlow(indicatorFrame)
+		ImprovedRaidFrames_Compat.API.ShowOverlayGlow(indicatorFrame)
 	else
-		ActionButton_HideOverlayGlow(indicatorFrame)
+		ImprovedRaidFrames_Compat.API.HideOverlayGlow(indicatorFrame)
 	end
 end
 

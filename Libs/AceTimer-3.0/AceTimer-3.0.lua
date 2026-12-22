@@ -17,7 +17,7 @@
 -- @name AceTimer-3.0
 -- @release $Id: AceTimer-3.0.lua 0000 2026-10-17 22:00:00Z tsoukie $
 
-local MAJOR, MINOR = "AceTimer-3.0", 1071 -- Bump minor on changes
+local MAJOR, MINOR = "AceTimer-3.0", 1072 -- Bump minor on changes (1072: Improved Raid Frames, works without !!!ClassicAPI)
 local AceTimer, oldminor = LibStub:NewLibrary(MAJOR, MINOR)
 
 if not AceTimer then return end -- No upgrade needed
@@ -27,6 +27,101 @@ local activeTimers = AceTimer.activeTimers -- Upvalue our private data
 -- Lua APIs
 local type, unpack, next, error, select = type, unpack, next, error, select
 -- WoW APIs
+-- The 3.3.5 client has no C_Timer. Without !!!ClassicAPI (which emulates it), use our own timers built on animation
+-- groups, the same way !!!ClassicAPI does (Util\C_Timer.lua by Tsoukie). Nothing global is changed.
+local C_Timer = C_Timer
+if not C_Timer then
+	local MAX_CHUNK_DURATION = 1800 -- Looping timers are split into chunks to stay clear of float precision limits
+	local timerFrame = CreateFrame("Frame")
+	local pool, poolTotal = {}, 0
+
+	local prototype = {}
+	prototype.__index = prototype
+	function prototype:Cancel()
+		local timer = self.__timer
+		if timer then
+			self.__timer = nil
+			timer:Stop()
+			timer.chunk, timer.proxy, timer.iteration, timer.chunkTotal = nil, nil, nil, nil
+			if timer.callback then
+				timer.callback = nil
+				poolTotal = poolTotal + 1
+				pool[poolTotal] = timer
+			end
+		end
+	end
+	function prototype:IsCancelled()
+		return self.__timer == nil
+	end
+
+	local function Process(timer)
+		local chunk = timer.chunk
+		if chunk then
+			if chunk > 1 then
+				timer.chunk = chunk - 1
+				return
+			end
+			timer.chunk = timer.chunkTotal
+		end
+
+		local callback = timer.callback
+		timer.callback = nil
+		local ok, err = pcall(callback, timer.proxy)
+		if not ok then
+			geterrorhandler()(err)
+		end
+
+		if timer.proxy then
+			timer.callback = callback
+			local iteration = timer.iteration
+			if iteration then
+				if iteration == 1 then
+					timer.proxy:Cancel()
+				else
+					timer.iteration = iteration - 1
+				end
+			end
+		else
+			poolTotal = poolTotal + 1
+			pool[poolTotal] = timer
+		end
+	end
+
+	local function Create(duration, callback, iteration)
+		local timer
+		if poolTotal > 0 then
+			timer = pool[poolTotal]
+			pool[poolTotal] = nil
+			poolTotal = poolTotal - 1
+		else
+			timer = timerFrame:CreateAnimationGroup():CreateAnimation()
+			timer:SetScript("OnFinished", Process)
+		end
+
+		local looping = not iteration or iteration > 1
+		local proxy = setmetatable({ __timer = timer }, prototype)
+		timer.proxy = proxy
+		timer.iteration = iteration
+
+		if looping and duration > MAX_CHUNK_DURATION then
+			local chunkTotal = math.ceil(duration / MAX_CHUNK_DURATION)
+			timer.chunk = chunkTotal
+			timer.chunkTotal = chunkTotal
+			duration = duration / chunkTotal
+		end
+
+		timer.callback = callback
+		timer:GetParent():SetLooping(looping and "REPEAT" or "NONE")
+		timer:SetDuration(duration > 0.01 and duration or 0.01)
+		timer:Play()
+		return proxy
+	end
+
+	C_Timer = {
+		NewTimer = function(duration, callback) return Create(duration, callback, 1) end,
+		NewTicker = function(duration, callback, iterations) return Create(duration, callback, iterations) end,
+	}
+end
 local GetTime, C_TimerNewTimer, C_TimerNewTicker = GetTime, C_Timer.NewTimer, C_Timer.NewTicker
 
 local function dispatch(timer)

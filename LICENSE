@@ -25,3 +25,10 @@ SOFTWARE.
 
 The libraries in the Libs folder are the work of their respective authors and
 are distributed under their own licences, as stated in each library's files.
+
+The raid frame code in the RaidFrames folder comes from Compact Raid Frames:
+Blizzard Entertainment's user interface code, backported to 3.3.5a by Tsoukie.
+The code in the Compat folder and the textures in the Media folder come largely
+from !!!ClassicAPI by Tsoukie, including user interface code and artwork by
+Blizzard Entertainment. The MIT license above does not cover those parts; they
+remain the property of their respective owners.

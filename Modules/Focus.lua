@@ -10,6 +10,9 @@
 --    so in combat those lines are greyed out and Ctrl-click is the way to focus.
 --  * Frames are registered with Clique (ClickCastFrames), for players who use it.
 
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
+
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames
@@ -42,18 +45,18 @@ local secureButtons = {}
 
 --- Close the menu once the action has been done
 local function OnPostClick()
-	C_CloseDropDownMenus()
+	IRF_CloseDropDownMenus()
 end
 
 -- Keep the menu open while the mouse is over us (the menu closes itself a moment after the mouse leaves it)
 local function OnEnter()
-	if C_UIDropDownMenu_StopCounting then
-		C_UIDropDownMenu_StopCounting(C_DropDownList1)
+	if IRF_UIDropDownMenu_StopCounting then
+		IRF_UIDropDownMenu_StopCounting(IRF_DropDownList1)
 	end
 end
 local function OnLeave()
-	if C_UIDropDownMenu_StartCounting then
-		C_UIDropDownMenu_StartCounting(C_DropDownList1)
+	if IRF_UIDropDownMenu_StartCounting then
+		IRF_UIDropDownMenu_StartCounting(IRF_DropDownList1)
 	end
 end
 
@@ -98,7 +101,7 @@ function ImprovedRaidFrames:PlaceMenuSecureButtons(dropDown)
 	local lines = dropDown.secureLines or {}
 	for i, button in ipairs(secureButtons) do
 		local line = lines[i]
-		local row = line and _G["C_DropDownList1Button" .. line.index]
+		local row = line and _G["IRF_DropDownList1Button" .. line.index]
 
 		if row and row:IsVisible() and row:GetLeft() then
 			button:SetAttribute("type1", line.type)
@@ -119,7 +122,7 @@ function ImprovedRaidFrames:PlaceMenuSecureButtons(dropDown)
 end
 
 -- Hide the buttons when the menu closes
-C_DropDownList1:HookScript("OnHide", HideSecureButtons)
+IRF_DropDownList1:HookScript("OnHide", HideSecureButtons)
 
 -- Hide them as combat starts; secure buttons can't be hidden once combat lockdown is active
 local combatFrame = CreateFrame("Frame")
@@ -136,13 +139,13 @@ combatFrame:SetScript("OnEvent", function(_, event)
 		if anyShown then
 			HideSecureButtons()
 			-- The menu's secure lines would no longer work, so close the menu
-			if C_UIDROPDOWNMENU_OPEN_MENU == ImprovedRaidFrames.unitDropDown then
-				C_CloseDropDownMenus()
+			if IRF_UIDROPDOWNMENU_OPEN_MENU == ImprovedRaidFrames.unitDropDown then
+				IRF_CloseDropDownMenus()
 			end
 		end
 	else
 		-- In case the menu closed during combat
-		if not C_DropDownList1:IsShown() then
+		if not IRF_DropDownList1:IsShown() then
 			HideSecureButtons()
 		end
 	end

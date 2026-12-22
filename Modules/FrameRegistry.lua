@@ -8,9 +8,14 @@
 -- up to 80 frames. We unregister those unit events from the frames and deliver each event only to the frame(s) showing
 -- that unit, through one shared event frame.
 --
--- Compact Raid Frame also keeps an OnUpdate script running on every visible frame just to check range every 0.5
+-- Compact Raid Frame also kept an OnUpdate script running on every visible frame just to check range every 0.5
 -- seconds. We replace that with one shared timer, which checks a few frames on every rendered frame so each frame is
 -- still checked every 0.5 seconds without all the checks landing in the same rendered frame.
+--
+-- Target changes are handled here too: only the frames of the old and the new target are told.
+
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
 
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
@@ -34,6 +39,7 @@ local unitMap = {}
 local guidMap = {}
 local guidMapPool = {}
 local guidMapDirty = true
+local RebuildGUIDMap -- function, defined below
 
 -- Frames that need a range check (created below, once the range timer function exists)
 local rangeFrames
@@ -140,6 +146,7 @@ local function UpdateUnitMap(frame)
 	-- Compact Raid Frame stops listening to events when a frame has no unit, so we do the same
 	frame.IRF_mappedUnit = frame.unit
 	frame.IRF_mappedDisplayedUnit = (frame.displayedUnit ~= frame.unit) and frame.displayedUnit or nil
+	frame.IRF_showsTarget = frame.unit and frame.unit:find("target") and true or nil
 	AddToUnitMap(frame.IRF_mappedUnit, frame)
 	AddToUnitMap(frame.IRF_mappedDisplayedUnit, frame)
 end
@@ -157,7 +164,46 @@ local function Deliver(frame, event, ...)
 	handler(frame, event, ...)
 end
 
+-- The GUID of our target, so a target change only updates the frames of the old and the new target
+local targetGUID
+
+--- Tell the frames showing the old and the new target that the target changed (selection highlight, name, border).
+--- Compact Raid Frame updated every frame on every target change.
+local function OnTargetChanged()
+	if guidMapDirty then
+		RebuildGUIDMap()
+	end
+	local oldGUID = targetGUID
+	targetGUID = UnitGUID("target")
+
+	local list = oldGUID and guidMap[oldGUID]
+	if list then
+		for i = 1, #list do
+			Deliver(list[i], "PLAYER_TARGET_CHANGED")
+		end
+	end
+	list = targetGUID and targetGUID ~= oldGUID and guidMap[targetGUID]
+	if list then
+		for i = 1, #list do
+			Deliver(list[i], "PLAYER_TARGET_CHANGED")
+		end
+	end
+
+	-- Frames showing someone's target (main tank targets) change who they show all the time, so the GUID map can't
+	-- follow them: they always get the update. There are only a few.
+	for frame in pairs(frames) do
+		if frame.IRF_showsTarget then
+			Deliver(frame, "PLAYER_TARGET_CHANGED")
+		end
+	end
+end
+
 eventFrame:SetScript("OnEvent", function(_, event, unit, ...)
+	if event == "PLAYER_TARGET_CHANGED" then
+		OnTargetChanged()
+		return
+	end
+
 	-- Group changes alter which player each unit token refers to, so the GUID map needs rebuilding
 	if event == "PARTY_MEMBERS_CHANGED" or event == "RAID_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
 		guidMapDirty = true
@@ -201,6 +247,7 @@ eventFrame:RegisterEvent("PARTY_MEMBERS_CHANGED")
 eventFrame:RegisterEvent("RAID_ROSTER_UPDATE")
 eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+eventFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
 
 -------------------------------------------------------------------------
 -------------------------------- GUID map -------------------------------
@@ -208,7 +255,7 @@ eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
 
 --- Rebuild the GUID -> frames map. Only done when the group changes, so heal and absorb updates can find their frames
 --- with a single table lookup instead of every frame calling UnitGUID() for every update.
-local function RebuildGUIDMap()
+function RebuildGUIDMap()
 	for guid, list in pairs(guidMap) do
 		wipe(list)
 		guidMapPool[#guidMapPool + 1] = list
@@ -348,12 +395,7 @@ local function OnUpdateVisible(frame)
 		-- Compact Raid Frame decided this frame needs no range check (no unit, or it is the player)
 		rangeFrames:Remove(frame)
 	end
-	-- Let Compact Raid Frame drop the OnUpdate script now the range check no longer needs it.
-	-- Compact Raid Frame's SetUnit resets frame.needsUpdate without removing the script, after which its own check
-	-- never removes it, so the OnUpdate ran on every rendered frame for good. Re-syncing the flag fixes that.
-	if frame:GetScript("OnUpdate") and not frame.needsUpdate then
-		frame.needsUpdate = true
-	end
+	-- Let the shared updater drop the frame now the range check no longer needs it
 	CompactUnitFrame_CheckNeedsUpdate(frame)
 end
 

@@ -2,20 +2,20 @@
 -- Copyright (c) 2017-2023 Britt W. Yazel
 -- This code is licensed under the MIT license (see LICENSE for details)
 
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
+
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames
 local LibRangeCheck = LibStub("LibRangeCheck-3.0")
 
-local UnitInRange = C_UnitInRange
+local UnitInRange = ImprovedRaidFrames_Compat.API.C_UnitInRange
 
 -------------------------------------------------------------------------
 -------------------------------------------------------------------------
 
--- Compact Raid Frame's original functions, which we wrap below
-local CRF_UpdateBuffs = CompactUnitFrame_UpdateBuffs
-local CRF_UpdateDebuffs = CompactUnitFrame_UpdateDebuffs
-local CRF_UpdateDispellableDebuffs = CompactUnitFrame_UpdateDispellableDebuffs
+-- Compact Raid Frame's original function, which we replace below
 local CRF_UpdateInRange = CompactUnitFrame_UpdateInRange
 
 --- Check whether we handle the stock aura and range options for this frame.
@@ -26,34 +26,13 @@ end
 
 -- Stock buff/debuff/dispellable icons.
 -- Enhanced Raid Frames hid these icons each time they were shown, so Compact Raid Frame still scanned every aura.
--- We skip the scan entirely when the icons are turned off.
-if CRF_UpdateBuffs and CRF_UpdateDebuffs and CRF_UpdateDispellableDebuffs
-		and CompactUnitFrame_HideAllBuffs and CompactUnitFrame_HideAllDebuffs and CompactUnitFrame_HideAllDispelDebuffs then
-	function CompactUnitFrame_UpdateBuffs(frame)
-		if ShouldOverride(frame) and not ImprovedRaidFrames.db.profile.showBuffs then
-			CompactUnitFrame_HideAllBuffs(frame)
-			return
-		end
-		return CRF_UpdateBuffs(frame)
+-- The raid frames ask us whether each kind is shown, and don't read the auras for icons that are turned off.
+local STOCK_AURA_OPTIONS = { buffs = "showBuffs", debuffs = "showDebuffs", dispel = "showDispellableDebuffs" }
+function CompactUnitFrame_IsStockAuraShown(frame, kind)
+	if ShouldOverride(frame) then
+		return ImprovedRaidFrames.db.profile[STOCK_AURA_OPTIONS[kind]] and true or false
 	end
-
-	function CompactUnitFrame_UpdateDebuffs(frame)
-		if ShouldOverride(frame) and not ImprovedRaidFrames.db.profile.showDebuffs then
-			CompactUnitFrame_HideAllDebuffs(frame)
-			return
-		end
-		return CRF_UpdateDebuffs(frame)
-	end
-
-	function CompactUnitFrame_UpdateDispellableDebuffs(frame)
-		if ShouldOverride(frame) and not ImprovedRaidFrames.db.profile.showDispellableDebuffs then
-			CompactUnitFrame_HideAllDispelDebuffs(frame)
-			return
-		end
-		return CRF_UpdateDispellableDebuffs(frame)
-	end
-else
-	ImprovedRaidFrames:FeatureUnavailable("stock aura visibility")
+	return true
 end
 
 -- Range fade.
@@ -75,7 +54,7 @@ end
 
 --- Refresh the stock buff/debuff/dispellable icons on all frames after the visibility options changed
 function ImprovedRaidFrames:UpdateAllStockAuraVisibility()
-	if self.erfLoaded or not CompactUnitFrame_UpdateAuras then
+	if self.erfLoaded or not CompactUnitFrame_UpdateBuffs then
 		return
 	end
 	self:ForEachFrame(function(frame)
@@ -90,7 +69,7 @@ function ImprovedRaidFrames:UpdateStockAuraVisibility(frame)
 		return
 	end
 
-	-- Our wrapped Compact Raid Frame functions hide or scan the icons based on the current options
+	-- These hide the icons, or draw them from the frame's aura lists, based on the current options
 	CompactUnitFrame_UpdateBuffs(frame)
 	CompactUnitFrame_UpdateDebuffs(frame)
 	CompactUnitFrame_UpdateDispellableDebuffs(frame)
@@ -118,7 +97,7 @@ end
 --- This replaces the default CompactUnitFrame_UpdateInRange function for our frames.
 ---@param frame table @The frame to update the alpha on
 function ImprovedRaidFrames:UpdateInRange(frame)
-	if self.erfLoaded or not self.ShouldContinue(frame, true) then
+	if self.erfLoaded or not self.ShouldContinue(frame, true, true) then
 		return
 	end
 

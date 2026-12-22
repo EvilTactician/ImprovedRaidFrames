@@ -40,7 +40,7 @@ License: MIT
 -- @class file
 -- @name LibRangeCheck-3.0
 local MAJOR_VERSION = "LibRangeCheck-3.0"
-local MINOR_VERSION = 14
+local MINOR_VERSION = 16 -- 16: Improved Raid Frames, works without !!!ClassicAPI
 
 ---@class lib
 local lib, oldminor = LibStub:NewLibrary(MAJOR_VERSION, MINOR_VERSION)
@@ -48,9 +48,44 @@ if not lib then
   return
 end
 
-local isRetail = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE
-local isWrath = WOW_PROJECT_ID == WOW_PROJECT_WRATH_CLASSIC
-local isEra = WOW_PROJECT_ID == WOW_PROJECT_CLASSIC
+-- The 3.3.5 client has no WOW_PROJECT_ID (only !!!ClassicAPI defines it): treat that as Wrath
+local projectId = WOW_PROJECT_ID or WOW_PROJECT_WRATH_CLASSIC or 11
+local isRetail = WOW_PROJECT_MAINLINE ~= nil and projectId == WOW_PROJECT_MAINLINE
+local isWrath = projectId == (WOW_PROJECT_WRATH_CLASSIC or 11)
+local isEra = WOW_PROJECT_CLASSIC ~= nil and projectId == WOW_PROJECT_CLASSIC
+
+-- Parts of the later API this library uses, for the 3.3.5 client without !!!ClassicAPI
+local C_Timer = C_Timer
+if not C_Timer then
+  -- Only NewTicker is used (to clear the range cache every few seconds)
+  C_Timer = {
+    NewTicker = function(interval, callback)
+      local tickerFrame = CreateFrame("Frame")
+      local elapsedTotal = 0
+      tickerFrame:SetScript("OnUpdate", function(_, elapsed)
+        elapsedTotal = elapsedTotal + elapsed
+        if elapsedTotal >= interval then
+          elapsedTotal = 0
+          callback()
+        end
+      end)
+      return { Cancel = function() tickerFrame:SetScript("OnUpdate", nil) end }
+    end,
+  }
+end
+-- Whether an item's data is in the client cache (Item mixin); on 3.3.5 GetItemInfo answers that
+local function IsItemDataCached(item)
+  if Item then
+    return Item:CreateFromItemID(item):IsItemDataCached()
+  end
+  return GetItemInfo(item) ~= nil
+end
+local function IsItemEmpty(item)
+  if Item then
+    return Item:CreateFromItemID(item):IsItemEmpty()
+  end
+  return false
+end
 local InCombatLockdownRestriction
 if isRetail or isEra then
   InCombatLockdownRestriction = function(unit) return InCombatLockdown() and not UnitCanAttack("player", unit) end
@@ -72,7 +107,7 @@ local tostring = tostring
 local setmetatable = setmetatable
 local BOOKTYPE_SPELL = BOOKTYPE_SPELL
 local GetSpellInfo = GetSpellInfo
-local GetSpellBookItemName = GetSpellBookItemName
+local GetSpellBookItemName = GetSpellBookItemName or GetSpellName -- GetSpellName on 3.3.5
 local GetNumSpellTabs = GetNumSpellTabs
 local GetSpellTabInfo = GetSpellTabInfo
 local GetItemInfo = GetItemInfo
@@ -680,7 +715,7 @@ local function createCheckerList(spellList, itemList, interactList)
     for range, items in pairs(itemList) do
       for i = 1, #items do
         local item = items[i]
-        if Item:CreateFromItemID(item):IsItemDataCached() and GetItemInfo(item) then
+        if IsItemDataCached(item) and GetItemInfo(item) then
           addChecker(res, range, nil, checkers_Item[item], "item:" .. item)
           break
         end
@@ -1262,7 +1297,7 @@ function lib:processItemRequests(itemRequests)
       if not i then
         itemRequests[range] = nil
         break
-      elseif Item:CreateFromItemID(item):IsItemEmpty() or self.failedItemRequests[item] then
+      elseif IsItemEmpty(item) or self.failedItemRequests[item] then
         -- print("### processItemRequests: failed: " .. tostring(item))
         tremove(items, i)
       elseif pendingItemRequest[item] and GetTime() < itemRequestTimeoutAt[item] then
@@ -1284,7 +1319,9 @@ function lib:processItemRequests(itemRequests)
         if not self.frame:IsEventRegistered("ITEM_DATA_LOAD_RESULT") then
           self.frame:RegisterEvent("ITEM_DATA_LOAD_RESULT")
         end
-        ItemEventListener:AddCallback(item, null)
+        if ItemEventListener then
+          ItemEventListener:AddCallback(item, null)
+        end
         return true
       elseif GetTime() >= itemRequestTimeoutAt[item] then
         -- print("### processItemRequests: timeout: " .. tostring(item))
@@ -1362,7 +1399,11 @@ function lib:activate()
     local _, playerClass = UnitClass("player")
     if playerClass == "MAGE" or playerClass == "SHAMAN" then
       -- Mage and Shaman gladiator gloves modify spell ranges
-      frame:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
+      if frame.RegisterUnitEvent then
+        frame:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
+      else
+        frame:RegisterEvent("UNIT_INVENTORY_CHANGED") -- OnEvent ignores other units
+      end
     end
   end
 

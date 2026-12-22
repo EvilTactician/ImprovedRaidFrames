@@ -11,6 +11,9 @@
 --  * Heal Extension missed refreshes when a healing modifier changed (e.g. Mortal Strike) or a unit disappeared.
 --  * Heal absorbs (e.g. Necrotic Strike) are shown; the library tracked them but nothing displayed them.
 
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
+
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames

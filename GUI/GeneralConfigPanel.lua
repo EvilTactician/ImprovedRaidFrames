@@ -2,6 +2,9 @@
 -- Copyright (c) 2017-2023 Britt W. Yazel
 -- This code is licensed under the MIT license (see LICENSE for details)
 
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
+
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames
@@ -42,10 +45,10 @@ function ImprovedRaidFrames:CreateGeneralOptions()
 			},
 			blizzardRaidOptionsButton = {
 				type = 'execute',
-				name = L["Open the Blizzard Raid Profiles Options"],
-				desc = L["blizzardRaidOptionsButton_desc"],
+				name = L["Raid Frame Settings"],
+				desc = L["raidFrameSettingsButton_desc"],
 				func = function()
-					InterfaceOptionsFrame_OpenToCategory(COMPACT_UNIT_FRAME_PROFILES_LABEL)
+					self:OpenFramesOptions()
 				end,
 				width = THIRD_WIDTH * 1.5,
 				order = 4,

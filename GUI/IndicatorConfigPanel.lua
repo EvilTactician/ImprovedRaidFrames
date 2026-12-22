@@ -2,6 +2,9 @@
 -- Copyright (c) 2017-2023 Britt W. Yazel
 -- This code is licensed under the MIT license (see LICENSE for details)
 
+-- Stay inactive while the original Compact Raid Frames is enabled (see Compat\Compat.lua)
+if not ImprovedRaidFrames_Compat.active then return end
+
 -- Create a local handle to our addon table
 ---@type ImprovedRaidFrames
 local ImprovedRaidFrames = _G.ImprovedRaidFrames
@@ -40,52 +43,57 @@ function ImprovedRaidFrames:CreateIndicatorOptions()
 		indicatorOptions.args[v].order = i + 1
 		indicatorOptions.args[v].args = {
 			--------------------------------------------
-			instructions = {
-				type = "description",
-				name = self.NORMAL_COLOR:WrapTextInColorCode(v) .. "\n" ..
-						"\n" ..
-						L["instructions_desc1"] .. "." .. "\n" ..
-						"\n" ..
-						L["auras_usage"] .. "." .. "\n" ..
-						"\n" ..
-						L["wildcards_intro"] .. ":\n" ..
-						self.BLUE_COLOR:WrapTextInColorCode("Magic") .. ": " .. L["magicWildcard_desc"] .. "\n" ..
-						self.PURPLE_COLOR:WrapTextInColorCode("Curse") .. ": " .. L["curseWildcard_desc"] .. "\n" ..
-						self.GREEN_COLOR:WrapTextInColorCode("Poison") .. ": " .. L["poisonWildcard_desc"] .. "\n" ..
-						self.BROWN_COLOR:WrapTextInColorCode("Disease") .. ": " .. L["diseaseWildcard_desc"] .. "\n" ..
-						self.RED_COLOR:WrapTextInColorCode("Dispel") .. ": " .. L["dispelWildcard_desc"] .. "\n",
-				fontSize = "medium",
-				width = THIRD_WIDTH * 1.2,
-				order = 1,
-			},
-			auras = {
-				type = "input",
+			-- The watch list has its own tab, like the other options: only tabs scroll when they don't fit the options panel
+			auraOptions = {
+				type = "group",
 				name = L["Aura Watch List"],
-				desc = L["auras_desc"],
-				usage = L["auras_usage"] .. ".\n" ..
-						L["Example"] .. ":\n" ..
-						"\n" ..
-						self.WHITE_COLOR:WrapTextInColorCode("Rejuvenation") .. "\n" ..
-						self.WHITE_COLOR:WrapTextInColorCode("Curse") .. "\n" ..
-						self.WHITE_COLOR:WrapTextInColorCode("155777") .. "\n" ..
-						self.WHITE_COLOR:WrapTextInColorCode("Magic") .. "\n" ..
-						"\n" ..
-						L["Wildcards"] .. ":\n" ..
-						self.RED_COLOR:WrapTextInColorCode("Dispel") .. self.WHITE_COLOR:WrapTextInColorCode(": " .. L["dispelWildcard_desc"]) .. "\n" ..
-						self.GREEN_COLOR:WrapTextInColorCode("Poison") .. self.WHITE_COLOR:WrapTextInColorCode(": " .. L["poisonWildcard_desc"]) .. "\n" ..
-						self.PURPLE_COLOR:WrapTextInColorCode("Curse") .. self.WHITE_COLOR:WrapTextInColorCode(": " .. L["curseWildcard_desc"]) .. "\n" ..
-						self.BROWN_COLOR:WrapTextInColorCode("Disease") .. self.WHITE_COLOR:WrapTextInColorCode(": " .. L["diseaseWildcard_desc"]) .. "\n" ..
-						self.BLUE_COLOR:WrapTextInColorCode("Magic") .. self.WHITE_COLOR:WrapTextInColorCode(": " .. L["magicWildcard_desc"]) .. "\n",
-				multiline = 7,
-				get = function()
-					return self.db.profile["indicator-" .. i].auras
-				end,
-				set = function(_, value)
-					self.db.profile["indicator-" .. i].auras = value
-					self:RefreshConfig()
-				end,
-				width = THIRD_WIDTH * 1.75,
-				order = 2,
+				order = 1,
+				args = {
+					auras = {
+						type = "input",
+						name = L["Aura Watch List"],
+						desc = L["auras_desc"],
+						usage = L["auras_usage"] .. ".\n" ..
+								L["Example"] .. ":\n" ..
+								"\n" ..
+								self.WHITE_COLOR:WrapTextInColorCode("Rejuvenation") .. "\n" ..
+								self.WHITE_COLOR:WrapTextInColorCode("Curse") .. "\n" ..
+								self.WHITE_COLOR:WrapTextInColorCode("155777") .. "\n" ..
+								self.WHITE_COLOR:WrapTextInColorCode("Magic") .. "\n" ..
+								"\n" ..
+								L["Wildcards"] .. ":\n" ..
+								self.RED_COLOR:WrapTextInColorCode("Dispel") .. self.WHITE_COLOR:WrapTextInColorCode(": " .. L["dispelWildcard_desc"]) .. "\n" ..
+								self.GREEN_COLOR:WrapTextInColorCode("Poison") .. self.WHITE_COLOR:WrapTextInColorCode(": " .. L["poisonWildcard_desc"]) .. "\n" ..
+								self.PURPLE_COLOR:WrapTextInColorCode("Curse") .. self.WHITE_COLOR:WrapTextInColorCode(": " .. L["curseWildcard_desc"]) .. "\n" ..
+								self.BROWN_COLOR:WrapTextInColorCode("Disease") .. self.WHITE_COLOR:WrapTextInColorCode(": " .. L["diseaseWildcard_desc"]) .. "\n" ..
+								self.BLUE_COLOR:WrapTextInColorCode("Magic") .. self.WHITE_COLOR:WrapTextInColorCode(": " .. L["magicWildcard_desc"]) .. "\n",
+						multiline = 7,
+						get = function()
+							return self.db.profile["indicator-" .. i].auras
+						end,
+						set = function(_, value)
+							self.db.profile["indicator-" .. i].auras = value
+							self:RefreshConfig()
+						end,
+						width = "full",
+						order = 1,
+					},
+					instructions = {
+						type = "description",
+						name = "\n" ..
+								L["auras_usage"] .. "." .. "\n" ..
+								"\n" ..
+								L["wildcards_intro"] .. ":\n" ..
+								self.BLUE_COLOR:WrapTextInColorCode("Magic") .. ": " .. L["magicWildcard_desc"] .. "\n" ..
+								self.PURPLE_COLOR:WrapTextInColorCode("Curse") .. ": " .. L["curseWildcard_desc"] .. "\n" ..
+								self.GREEN_COLOR:WrapTextInColorCode("Poison") .. ": " .. L["poisonWildcard_desc"] .. "\n" ..
+								self.BROWN_COLOR:WrapTextInColorCode("Disease") .. ": " .. L["diseaseWildcard_desc"] .. "\n" ..
+								self.RED_COLOR:WrapTextInColorCode("Dispel") .. ": " .. L["dispelWildcard_desc"] .. "\n",
+						fontSize = "medium",
+						width = "full",
+						order = 2,
+					},
+				},
 			},
 			--------------------------------------------
 			visibilityOptions = {
