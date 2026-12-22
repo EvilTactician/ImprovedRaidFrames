@@ -64,6 +64,13 @@ function CompactRaidFrameManager_OnLoad(self)
 
     CompactRaidFrameManager_Collapse(self);
 
+    --Bring the counts up to date when the panel opens, whatever opened it
+    self.displayFrame:HookScript("OnShow", function()
+        if ( self.countsDirty ) then
+            CompactRaidFrameManager_DoUpdateDisplayCounts(self);
+        end
+    end);
+
     -- CompactRaidFrameManager_Toggle
     CompactRaidFrameManager_Toggle_OnLoad(self)
 
@@ -111,6 +118,7 @@ end
 function CompactRaidFrameManagerDisplayFrameProfileSelector_SetUp(self)
     IRF_UIDropDownMenu_SetWidth(self, 165);
     IRF_UIDropDownMenu_Initialize(self, CompactRaidFrameManagerDisplayFrameProfileSelector_Initialize);
+    IRF_UIDropDownMenu_SetText(self, GetActiveRaidProfile() or "");
 end
 
 function CompactRaidFrameManagerDisplayFrameProfileSelector_Initialize()
@@ -164,9 +172,6 @@ function CompactRaidFrameManager_Expand(self)
     self:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -7, -140);
     self.displayFrame:Show();
     self.toggleButton:GetNormalTexture():SetTexCoord(0.5, 1, 0, 1);
-    if ( self.countsDirty ) then
-        CompactRaidFrameManager_DoUpdateDisplayCounts(self);
-    end
 end
 
 function CompactRaidFrameManager_Collapse(self)
@@ -263,14 +268,15 @@ countsFrame:Hide();
 countsFrame:SetScript("OnUpdate", function(self)
     self:Hide();
     local manager = CompactRaidFrameManager;
-    if ( manager and not manager.collapsed and manager.countsDirty ) then
+    if ( manager and manager.displayFrame:IsShown() and manager.countsDirty ) then
         CompactRaidFrameManager_DoUpdateDisplayCounts(manager);
     end
 end);
 
 function CompactRaidFrameManager_UpdateDisplayCounts(self)
     self.countsDirty = true;
-    if ( not self.collapsed ) then
+    --Not self.collapsed: the tab opens and closes the panel in secure code, which doesn't change it
+    if ( self.displayFrame:IsShown() ) then
         countsFrame:Show();
     end
 end

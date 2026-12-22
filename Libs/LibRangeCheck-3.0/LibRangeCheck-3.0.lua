@@ -40,7 +40,7 @@ License: MIT
 -- @class file
 -- @name LibRangeCheck-3.0
 local MAJOR_VERSION = "LibRangeCheck-3.0"
-local MINOR_VERSION = 15 -- 15: Improved Raid Frames, works without !!!ClassicAPI
+local MINOR_VERSION = 16 -- 16: Improved Raid Frames, works without !!!ClassicAPI
 
 ---@class lib
 local lib, oldminor = LibStub:NewLibrary(MAJOR_VERSION, MINOR_VERSION)
@@ -107,7 +107,7 @@ local tostring = tostring
 local setmetatable = setmetatable
 local BOOKTYPE_SPELL = BOOKTYPE_SPELL
 local GetSpellInfo = GetSpellInfo
-local GetSpellBookItemName = GetSpellBookItemName
+local GetSpellBookItemName = GetSpellBookItemName or GetSpellName -- GetSpellName on 3.3.5
 local GetNumSpellTabs = GetNumSpellTabs
 local GetSpellTabInfo = GetSpellTabInfo
 local GetItemInfo = GetItemInfo

@@ -207,6 +207,9 @@ function CompactUnitFrameProfiles_ApplyCurrentSettings()
 		end
 	end
 
+	--Show the active profile's name on the manager panel's dropdown.
+	IRF_UIDropDownMenu_SetText(CompactRaidFrameManager.displayFrame.profileSelector, GetActiveRaidProfile() or "")
+
 	--Refresh all frames to make sure the changes stick.
 	CompactRaidFrameContainer_ApplyToFrames(CompactRaidFrameContainer, "normal", DefaultCompactUnitFrameSetup)
 	CompactRaidFrameContainer_ApplyToFrames(CompactRaidFrameContainer, "normal", CompactUnitFrame_UpdateAll)
