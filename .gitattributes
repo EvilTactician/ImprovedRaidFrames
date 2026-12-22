@@ -1,0 +1,3 @@
+# Not part of the addon: left out of the ZIP download
+/.github export-ignore
+/.gitattributes export-ignore
